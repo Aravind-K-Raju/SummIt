@@ -47,7 +47,7 @@ class PdfPicker extends StatelessWidget {
                       'Click to upload PDF',
                       style: TextStyle(
                         fontSize: 16,
-                        color: AppTheme.textDark.withValues(alpha: 0.6),
+                        color: AppTheme.textSecondary.withValues(alpha: 0.6),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -56,7 +56,7 @@ class PdfPicker extends StatelessWidget {
                       'Max size: 10MB',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textDark.withValues(alpha: 0.4),
+                        color: AppTheme.textSecondary.withValues(alpha: 0.4),
                       ),
                     ),
                   ],
@@ -77,7 +77,7 @@ class PdfPicker extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.textDark,
+                          color: AppTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 8),

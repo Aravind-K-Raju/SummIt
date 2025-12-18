@@ -21,7 +21,7 @@ class CustomButton extends StatelessWidget {
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           disabledBackgroundColor: AppTheme.primaryColor.withValues(alpha: 0.5),
-          disabledForegroundColor: AppTheme.textLight.withValues(alpha: 0.8),
+          disabledForegroundColor: AppTheme.textPrimary.withValues(alpha: 0.8),
         ),
         child: isLoading
             ? const SizedBox(

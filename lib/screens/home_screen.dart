@@ -11,6 +11,7 @@ import 'saved_summaries_screen.dart';
 import '../services/api_service.dart';
 import '../services/local_storage_service.dart';
 import '../models/summary_model.dart';
+import 'folders_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -22,23 +23,46 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
-  // final List<Widget> _screens = [
-  //   const _HomeContent(),
-  //   const SavedSummariesScreen(),
-  // ];
-
   @override
   Widget build(BuildContext context) {
+    Widget body;
+    switch (_currentIndex) {
+      case 0:
+        body = _HomeContent(
+          onSwitchToSaved: () {
+            setState(() {
+              _currentIndex = 2; // Switch to Saved
+            });
+          },
+        );
+        break;
+      case 1:
+        body = const FoldersScreen();
+        break;
+      case 2:
+        body = const SavedSummariesScreen();
+        break;
+      default:
+        body = const SizedBox.shrink();
+    }
+
+    // Direct check for body if switch creates issues with variable scope in simple replace
+    if (_currentIndex == 0) {
+      body = _HomeContent(
+        onSwitchToSaved: () {
+          setState(() {
+            _currentIndex = 2;
+          });
+        },
+      );
+    } else if (_currentIndex == 1) {
+      body = const FoldersScreen();
+    } else {
+      body = const SavedSummariesScreen();
+    }
+
     return Scaffold(
-      body: _currentIndex == 0
-          ? _HomeContent(
-              onSwitchToSaved: () {
-                setState(() {
-                  _currentIndex = 1;
-                });
-              },
-            )
-          : const SavedSummariesScreen(),
+      body: body,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
@@ -51,6 +75,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
             label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.folder_outlined),
+            selectedIcon: Icon(Icons.folder),
+            label: 'Folders',
           ),
           NavigationDestination(
             icon: Icon(Icons.history_outlined),
@@ -175,7 +204,7 @@ class _HomeContentState extends State<_HomeContent> {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w500,
-                  color: AppTheme.textDark,
+                  color: AppTheme.textPrimary,
                 ),
               ),
               const SizedBox(height: 40),

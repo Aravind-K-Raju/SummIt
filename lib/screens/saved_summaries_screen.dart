@@ -50,7 +50,7 @@ class _SavedSummariesScreenState extends State<SavedSummariesScreen> {
           fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
-        iconTheme: const IconThemeData(color: AppTheme.textDark),
+        iconTheme: const IconThemeData(color: AppTheme.textPrimary),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -62,14 +62,14 @@ class _SavedSummariesScreenState extends State<SavedSummariesScreen> {
                   Icon(
                     Icons.history,
                     size: 64,
-                    color: AppTheme.textDark.withValues(alpha: 0.2),
+                    color: AppTheme.textSecondary.withValues(alpha: 0.2),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     'No saved summaries yet',
                     style: TextStyle(
                       fontSize: 16,
-                      color: AppTheme.textDark.withValues(alpha: 0.5),
+                      color: AppTheme.textSecondary.withValues(alpha: 0.5),
                     ),
                   ),
                 ],
@@ -131,7 +131,7 @@ class _SavedSummariesScreenState extends State<SavedSummariesScreen> {
                                       style: const TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w600,
-                                        color: AppTheme.textDark,
+                                        color: AppTheme.textPrimary,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -143,9 +143,8 @@ class _SavedSummariesScreenState extends State<SavedSummariesScreen> {
                                       ),
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: AppTheme.textDark.withValues(
-                                          alpha: 0.5,
-                                        ),
+                                        color: AppTheme.textSecondary
+                                            .withValues(alpha: 0.5),
                                       ),
                                     ),
                                   ],

@@ -22,7 +22,7 @@ class SummaryTypeSelector extends StatelessWidget {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: AppTheme.textDark,
+            color: AppTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -38,15 +38,17 @@ class SummaryTypeSelector extends StatelessWidget {
                 if (selected) onTypeChanged(type);
               },
               selectedColor: AppTheme.primaryColor.withValues(alpha: 0.1),
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceColor.withValues(alpha: 0.7),
               labelStyle: TextStyle(
-                color: isSelected ? AppTheme.primaryColor : AppTheme.textDark,
+                color: isSelected
+                    ? AppTheme.primaryColor
+                    : AppTheme.textSecondary,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
               ),
               side: BorderSide(
                 color: isSelected
                     ? AppTheme.primaryColor
-                    : AppTheme.textDark.withValues(alpha: 0.2),
+                    : AppTheme.textSecondary.withValues(alpha: 0.2),
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),

@@ -91,7 +91,7 @@ class SummaryScreen extends StatelessWidget {
         backgroundColor: AppTheme.backgroundColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: AppTheme.textDark),
+          icon: const Icon(Icons.arrow_back_ios, color: AppTheme.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
@@ -114,7 +114,7 @@ class SummaryScreen extends StatelessWidget {
           ),
         ],
         titleTextStyle: const TextStyle(
-          color: AppTheme.textDark,
+          color: AppTheme.textPrimary,
           fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
@@ -128,7 +128,7 @@ class SummaryScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppTheme.surfaceColor,
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
@@ -156,7 +156,7 @@ class SummaryScreen extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 16,
                           height: 1.6,
-                          color: AppTheme.textDark,
+                          color: AppTheme.textSecondary,
                         ),
                       ),
                     ],

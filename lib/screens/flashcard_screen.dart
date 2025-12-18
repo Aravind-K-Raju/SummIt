@@ -29,7 +29,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
           fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
-        iconTheme: const IconThemeData(color: AppTheme.textDark),
+        iconTheme: const IconThemeData(color: AppTheme.textPrimary),
       ),
       body: Column(
         children: [
@@ -68,7 +68,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeInOut,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.surfaceColor.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
@@ -110,14 +110,16 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                                 style: const TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w500,
-                                  color: AppTheme.textDark,
+                                  color: AppTheme.textPrimary,
                                   height: 1.5,
                                 ),
                               ),
                               const SizedBox(height: 40),
                               Icon(
                                 Icons.touch_app,
-                                color: AppTheme.textDark.withValues(alpha: 0.2),
+                                color: AppTheme.textSecondary.withValues(
+                                  alpha: 0.2,
+                                ),
                                 size: 32,
                               ),
                               const SizedBox(height: 8),
@@ -125,7 +127,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                                 'Tap to flip',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.textDark.withValues(
+                                  color: AppTheme.textSecondary.withValues(
                                     alpha: 0.4,
                                   ),
                                 ),
@@ -162,7 +164,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.textDark,
+                    color: AppTheme.textSecondary,
                   ),
                 ),
                 IconButton(

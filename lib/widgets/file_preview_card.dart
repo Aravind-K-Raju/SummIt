@@ -17,7 +17,7 @@ class FilePreviewCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surfaceColor.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -51,7 +51,7 @@ class FilePreviewCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.textDark,
+                    color: AppTheme.textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -61,7 +61,7 @@ class FilePreviewCard extends StatelessWidget {
                   _formatSize(file.size),
                   style: TextStyle(
                     fontSize: 14,
-                    color: AppTheme.textDark.withValues(alpha: 0.6),
+                    color: AppTheme.textSecondary.withValues(alpha: 0.6),
                   ),
                 ),
               ],
