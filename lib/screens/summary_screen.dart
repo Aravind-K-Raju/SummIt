@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-// import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
@@ -9,6 +8,8 @@ import '../widgets/custom_button.dart';
 import '../models/summary_model.dart';
 import '../services/flashcard_service.dart';
 import 'flashcard_screen.dart';
+import '../widgets/gradient_scaffold.dart';
+import '../widgets/glass_container.dart';
 
 class SummaryScreen extends StatelessWidget {
   final String summary;
@@ -58,7 +59,9 @@ class SummaryScreen extends StatelessWidget {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(color: AppTheme.accentCyan),
+      ),
     );
 
     try {
@@ -84,11 +87,11 @@ class SummaryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Summary Result'),
         centerTitle: true,
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios, color: AppTheme.textPrimary),
@@ -96,19 +99,25 @@ class SummaryScreen extends StatelessWidget {
         ),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.download, color: AppTheme.primaryColor),
+            icon: const Icon(Icons.download, color: AppTheme.accentCyan),
+            color: AppTheme.deepNavy.withValues(alpha: 0.9),
             onSelected: (value) {
               if (value == 'pdf') _downloadPdf(context);
-              // Add other formats here
             },
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
               const PopupMenuItem<String>(
                 value: 'pdf',
-                child: Text('Download as PDF'),
+                child: Text(
+                  'Download as PDF',
+                  style: TextStyle(color: AppTheme.textPrimary),
+                ),
               ),
               const PopupMenuItem<String>(
                 value: 'txt',
-                child: Text('Download as TXT (Coming Soon)'),
+                child: Text(
+                  'Download as TXT (Coming Soon)',
+                  style: TextStyle(color: AppTheme.textSecondary),
+                ),
               ),
             ],
           ),
@@ -124,42 +133,34 @@ class SummaryScreen extends StatelessWidget {
         child: Column(
           children: [
             Expanded(
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceColor,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+              child: GlassContainer(
+                radius: 20,
+                opacity: 0.05,
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Key Highlights',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.accentCyan,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          summary,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            height: 1.6,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Key Highlights',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryColor,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        summary,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          height: 1.6,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -172,7 +173,7 @@ class SummaryScreen extends StatelessWidget {
                     onPressed: () => _copyToClipboard(context),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      side: const BorderSide(color: AppTheme.primaryColor),
+                      side: const BorderSide(color: AppTheme.accentCyan),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -180,12 +181,12 @@ class SummaryScreen extends StatelessWidget {
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.copy, color: AppTheme.primaryColor),
+                        Icon(Icons.copy, color: AppTheme.accentCyan),
                         SizedBox(width: 8),
                         Text(
                           'Copy',
                           style: TextStyle(
-                            color: AppTheme.primaryColor,
+                            color: AppTheme.accentCyan,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

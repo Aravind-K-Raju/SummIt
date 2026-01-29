@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
 import 'package:file_picker/file_picker.dart';
 import '../theme.dart';
+import 'glass_container.dart';
+import 'dart:ui' as ui;
 
 class PdfPicker extends StatelessWidget {
   final PlatformFile? selectedFile;
@@ -21,73 +22,94 @@ class PdfPicker extends StatelessWidget {
       onTap: selectedFile == null ? onPickFile : null,
       child: CustomPaint(
         painter: _DottedBorderPainter(
-          color: AppTheme.primaryColor.withValues(alpha: 0.5),
-          strokeWidth: 2,
-          gap: 4,
-          radius: 16,
+          color: AppTheme.accentCyan.withValues(alpha: 0.5),
+          strokeWidth: 1.5,
+          gap: 8,
+          radius: 20,
         ),
-        child: Container(
-          width: double.infinity,
-          height: 200,
-          decoration: BoxDecoration(
-            color: AppTheme.backgroundColor,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: selectedFile == null
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.cloud_upload_outlined,
-                      size: 48,
-                      color: AppTheme.primaryColor.withValues(alpha: 0.8),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Click to upload PDF',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: AppTheme.textSecondary.withValues(alpha: 0.6),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Max size: 10MB',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary.withValues(alpha: 0.4),
-                      ),
-                    ),
-                  ],
-                )
-              : Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
+        child: GlassContainer(
+          radius: 20,
+          opacity: 0.05,
+          child: SizedBox(
+            width: double.infinity,
+            height: 200,
+            child: selectedFile == null
+                ? Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.check_circle_outline,
-                        size: 48,
-                        color: Colors.green,
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppTheme.accentCyan.withValues(alpha: 0.1),
+                        ),
+                        child: const Icon(
+                          Icons.cloud_upload_rounded,
+                          size: 40,
+                          color: AppTheme.accentCyan,
+                        ),
                       ),
                       const SizedBox(height: 16),
-                      Text(
-                        'File Selected',
+                      const Text(
+                        'Click to upload PDF',
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w600,
                           color: AppTheme.textPrimary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      TextButton(
+                      Text(
+                        'Max size: 10MB',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.green.withValues(alpha: 0.1),
+                        ),
+                        child: const Icon(
+                          Icons.check_circle_rounded,
+                          size: 40,
+                          color: Colors.greenAccent,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                        child: Text(
+                          selectedFile!.name,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton.icon(
                         onPressed: onRemoveFile,
-                        child: const Text('Change File'),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Change File'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.accentCyan,
+                        ),
                       ),
                     ],
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -102,9 +124,9 @@ class _DottedBorderPainter extends CustomPainter {
 
   _DottedBorderPainter({
     required this.color,
-    required this.strokeWidth,
-    required this.gap,
-    required this.radius,
+    this.strokeWidth = 1.0,
+    this.gap = 5.0,
+    this.radius = 0.0,
   });
 
   @override
@@ -114,33 +136,31 @@ class _DottedBorderPainter extends CustomPainter {
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke;
 
-    final Path path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(0, 0, size.width, size.height),
-          Radius.circular(radius),
-        ),
-      );
+    final RRect rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      Radius.circular(radius),
+    );
 
-    final Path dashedPath = _dashPath(path, width: 8, space: gap);
-    canvas.drawPath(dashedPath, paint);
-  }
+    final Path path = Path()..addRRect(rrect);
+    final ui.PathMetric metric = path.computeMetrics().first;
 
-  Path _dashPath(Path source, {required double width, required double space}) {
-    final Path dest = Path();
-    for (final PathMetric metric in source.computeMetrics()) {
-      double distance = 0;
-      while (distance < metric.length) {
-        dest.addPath(
-          metric.extractPath(distance, distance + width),
-          Offset.zero,
-        );
-        distance += width + space;
+    double distance = 0.0;
+    while (distance < metric.length) {
+      final double len = distance + gap;
+      if (len < metric.length) {
+        canvas.drawPath(metric.extractPath(distance, distance + gap), paint);
+      } else {
+        canvas.drawPath(metric.extractPath(distance, metric.length), paint);
       }
+      distance += gap * 2;
     }
-    return dest;
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_DottedBorderPainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.gap != gap ||
+        oldDelegate.radius != radius;
+  }
 }

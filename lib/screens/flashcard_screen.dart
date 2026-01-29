@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/flashcard_model.dart';
 import '../theme.dart';
+import '../widgets/gradient_scaffold.dart';
 
 class FlashcardScreen extends StatefulWidget {
   final List<FlashcardModel> flashcards;
@@ -18,14 +19,18 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Flashcards'),
         centerTitle: true,
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios, color: AppTheme.textPrimary),
+          onPressed: () => Navigator.pop(context),
+        ),
         titleTextStyle: const TextStyle(
-          color: AppTheme.primaryColor,
+          color: AppTheme.textPrimary,
           fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
@@ -37,9 +42,9 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
             padding: const EdgeInsets.all(16.0),
             child: LinearProgressIndicator(
               value: (_currentIndex + 1) / widget.flashcards.length,
-              backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
+              backgroundColor: AppTheme.accentCyan.withValues(alpha: 0.1),
               valueColor: const AlwaysStoppedAnimation<Color>(
-                AppTheme.primaryColor,
+                AppTheme.accentCyan,
               ),
               borderRadius: BorderRadius.circular(4),
             ),
@@ -68,20 +73,21 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeInOut,
                       decoration: BoxDecoration(
-                        color: AppTheme.surfaceColor.withValues(alpha: 0.9),
+                        color: AppTheme.deepNavy.withValues(alpha: 0.8),
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                            blurRadius: 20,
+                            color: AppTheme.accentCyan.withValues(alpha: 0.1),
+                            blurRadius: 30,
+                            spreadRadius: 2,
                             offset: const Offset(0, 10),
                           ),
                         ],
                         border: Border.all(
                           color: _isFlipped
-                              ? AppTheme.secondaryColor.withValues(alpha: 0.5)
-                              : AppTheme.primaryColor.withValues(alpha: 0.5),
-                          width: 2,
+                              ? AppTheme.accentBlue.withValues(alpha: 0.5)
+                              : AppTheme.accentCyan.withValues(alpha: 0.5),
+                          width: 1.5,
                         ),
                       ),
                       child: Center(
@@ -97,8 +103,8 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 1.5,
                                   color: _isFlipped
-                                      ? AppTheme.secondaryColor
-                                      : AppTheme.primaryColor,
+                                      ? AppTheme.accentBlue
+                                      : AppTheme.accentCyan,
                                 ),
                               ),
                               const SizedBox(height: 24),
@@ -116,9 +122,9 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                               ),
                               const SizedBox(height: 40),
                               Icon(
-                                Icons.touch_app,
+                                Icons.touch_app_rounded,
                                 color: AppTheme.textSecondary.withValues(
-                                  alpha: 0.2,
+                                  alpha: 0.3,
                                 ),
                                 size: 32,
                               ),
@@ -128,7 +134,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.textSecondary.withValues(
-                                    alpha: 0.4,
+                                    alpha: 0.5,
                                   ),
                                 ),
                               ),
@@ -157,7 +163,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                         }
                       : null,
                   icon: const Icon(Icons.arrow_back_ios),
-                  color: AppTheme.primaryColor,
+                  color: AppTheme.textPrimary,
                 ),
                 Text(
                   '${_currentIndex + 1} / ${widget.flashcards.length}',
@@ -177,7 +183,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                         }
                       : null,
                   icon: const Icon(Icons.arrow_forward_ios),
-                  color: AppTheme.primaryColor,
+                  color: AppTheme.textPrimary,
                 ),
               ],
             ),

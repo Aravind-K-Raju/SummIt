@@ -17,22 +17,16 @@ class FilePreviewCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceColor.withValues(alpha: 0.7),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.redAccent.withValues(alpha: 0.1),
+              color: Colors.redAccent.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
@@ -61,7 +55,7 @@ class FilePreviewCard extends StatelessWidget {
                   _formatSize(file.size),
                   style: TextStyle(
                     fontSize: 14,
-                    color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                    color: AppTheme.textSecondary.withValues(alpha: 0.8),
                   ),
                 ),
               ],
@@ -70,7 +64,7 @@ class FilePreviewCard extends StatelessWidget {
           IconButton(
             onPressed: onRemove,
             icon: const Icon(Icons.close),
-            color: Colors.redAccent,
+            color: Colors.white.withValues(alpha: 0.5),
             tooltip: 'Remove File',
           ),
         ],

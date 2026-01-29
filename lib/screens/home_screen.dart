@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
 import '../theme.dart';
-import '../widgets/custom_button.dart';
-import '../widgets/pdf_picker.dart';
-import '../widgets/loading_overlay.dart';
-import '../widgets/summary_type_selector.dart';
-import '../widgets/file_preview_card.dart';
-import 'summary_screen.dart';
+import '../widgets/gradient_scaffold.dart';
 import 'saved_summaries_screen.dart';
-import '../services/api_service.dart';
 import '../services/local_storage_service.dart';
-import '../models/summary_model.dart';
 import 'folders_screen.dart';
+import '../widgets/file_uploader.dart';
+import 'folder_upload_screen.dart';
+
+import 'package:flutter/services.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -37,56 +33,83 @@ class _HomeScreenState extends State<HomeScreen> {
         );
         break;
       case 1:
-        body = const FoldersScreen();
+        body = FoldersScreen(
+          onBackPressed: () {
+            setState(() {
+              _currentIndex = 0; // Switch to Home
+            });
+          },
+        );
         break;
       case 2:
-        body = const SavedSummariesScreen();
+        body = SavedSummariesScreen(
+          onBackPressed: () {
+            setState(() {
+              _currentIndex = 0; // Switch to Home
+            });
+          },
+        );
         break;
       default:
         body = const SizedBox.shrink();
     }
 
-    // Direct check for body if switch creates issues with variable scope in simple replace
-    if (_currentIndex == 0) {
-      body = _HomeContent(
-        onSwitchToSaved: () {
-          setState(() {
-            _currentIndex = 2;
-          });
-        },
-      );
-    } else if (_currentIndex == 1) {
-      body = const FoldersScreen();
-    } else {
-      body = const SavedSummariesScreen();
-    }
-
-    return Scaffold(
+    return GradientScaffold(
       body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.folder_outlined),
-            selectedIcon: Icon(Icons.folder),
-            label: 'Folders',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history),
-            label: 'Saved',
-          ),
-        ],
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return const TextStyle(
+                color: AppTheme.accentCyan,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              );
+            }
+            return TextStyle(
+              color: AppTheme.textSecondary.withValues(alpha: 0.7),
+              fontWeight: FontWeight.w500,
+              fontSize: 12,
+            );
+          }),
+        ),
+        child: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (index) {
+            setState(() {
+              _currentIndex = index;
+            });
+          },
+          backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.5),
+          indicatorColor: AppTheme.accentCyan.withValues(alpha: 0.2),
+          elevation: 0,
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.home_rounded, color: AppTheme.textSecondary),
+              selectedIcon: Icon(
+                Icons.home_rounded,
+                color: AppTheme.accentCyan,
+              ),
+              label: 'Home',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.folder_rounded, color: AppTheme.textSecondary),
+              selectedIcon: Icon(
+                Icons.folder_rounded,
+                color: AppTheme.accentCyan,
+              ),
+              label: 'Folders',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.history_rounded, color: AppTheme.textSecondary),
+              selectedIcon: Icon(
+                Icons.history_rounded,
+                color: AppTheme.accentCyan,
+              ),
+              label: 'Saved',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -102,135 +125,129 @@ class _HomeContent extends StatefulWidget {
 }
 
 class _HomeContentState extends State<_HomeContent> {
-  PlatformFile? _selectedFile;
-  bool _isLoading = false;
-  SummaryType _selectedType = SummaryType.short;
+  final LocalStorageService _storageService = LocalStorageService();
 
-  Future<void> _pickFile() async {
-    try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf'],
-      );
-
-      if (result != null) {
-        setState(() {
-          _selectedFile = result.files.first;
-        });
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error picking file: $e')));
-    }
-  }
-
-  void _removeFile() {
-    setState(() {
-      _selectedFile = null;
-    });
-  }
-
-  Future<void> _summarizeNotes() async {
-    if (_selectedFile == null) return;
-
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final apiService = ApiService();
-      final summaryText = await apiService.summarizeFile(_selectedFile!);
-
-      // Save locally
-      final summaryModel = SummaryModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        fileName: _selectedFile!.name,
-        date: DateTime.now(),
-        summaryText: summaryText,
-        type: _selectedType,
-      );
-      await LocalStorageService().saveSummary(summaryModel);
-
-      if (!mounted) return;
-
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              SummaryScreen(summary: summaryText, initialSummary: summaryModel),
+  Future<void> _createSubject() async {
+    final TextEditingController controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.9),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: AppTheme.accentCyan.withValues(alpha: 0.2),
+            width: 1,
+          ),
         ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error summarizing notes: $e')));
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
+        title: const Text(
+          'New Subject',
+          style: TextStyle(color: AppTheme.textPrimary),
+        ),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            hintText: 'Subject Name',
+            hintStyle: TextStyle(
+              color: AppTheme.textSecondary.withValues(alpha: 0.7),
+            ),
+            enabledBorder: UnderlineInputBorder(
+              borderSide: BorderSide(
+                color: AppTheme.accentCyan.withValues(alpha: 0.3),
+              ),
+            ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: AppTheme.accentCyan, width: 2),
+            ),
+          ),
+          style: const TextStyle(color: AppTheme.textPrimary),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppTheme.textSecondary.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              if (controller.text.trim().isNotEmpty) {
+                final folder = await _storageService.createFolder(
+                  controller.text.trim(),
+                );
+                if (context.mounted) {
+                  Navigator.pop(context); // Close dialog
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => FolderUploadScreen(folder: folder),
+                    ),
+                  );
+                }
+              }
+            },
+            child: const Text(
+              'Create & Upload',
+              style: TextStyle(
+                color: AppTheme.accentCyan,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return LoadingOverlay(
-      isLoading: _isLoading,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('SummIt'),
-          centerTitle: true,
-          backgroundColor: AppTheme.backgroundColor,
-          elevation: 0,
-          titleTextStyle: const TextStyle(
-            color: AppTheme.primaryColor,
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-          ),
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: const Text('SummIt'),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        titleTextStyle: const TextStyle(
+          color: AppTheme.textPrimary,
+          fontSize: 28,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 1.2,
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 20),
-              const Text(
-                'Upload your notes and get\ninstant summaries.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w500,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 40),
-              SummaryTypeSelector(
-                selectedType: _selectedType,
-                onTypeChanged: (type) {
-                  setState(() {
-                    _selectedType = type;
-                  });
-                },
-              ),
-              const SizedBox(height: 24),
-              if (_selectedFile != null)
-                FilePreviewCard(file: _selectedFile!, onRemove: _removeFile)
-              else
-                PdfPicker(
-                  selectedFile: _selectedFile,
-                  onPickFile: _pickFile,
-                  onRemoveFile: _removeFile,
-                ),
-              const SizedBox(height: 40),
-              CustomButton(
-                text: 'Summarize Notes',
-                onPressed: _selectedFile != null ? _summarizeNotes : null,
-              ),
-            ],
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios, color: AppTheme.textPrimary),
+          onPressed: () => SystemNavigator.pop(),
+        ),
+      ),
+      body: FileUploader(
+        onSwitchToSaved: widget.onSwitchToSaved,
+        footerContent: ElevatedButton.icon(
+          onPressed: _createSubject,
+          icon: const Icon(
+            Icons.create_new_folder_outlined,
+            color: Colors.black,
+          ),
+          label: const Text(
+            'Add Subject',
+            style: TextStyle(
+              color: Colors.black,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.accentCyan,
+            foregroundColor: Colors.black,
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            elevation: 4,
+            shadowColor: AppTheme.accentCyan.withValues(alpha: 0.4),
           ),
         ),
       ),

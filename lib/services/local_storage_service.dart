@@ -31,7 +31,7 @@ class LocalStorageService {
 
   // --- Folders ---
 
-  Future<void> createFolder(String name) async {
+  Future<FolderModel> createFolder(String name) async {
     final prefs = await SharedPreferences.getInstance();
     final List<String> folders = prefs.getStringList(_foldersKey) ?? [];
     final newFolder = FolderModel(
@@ -42,6 +42,7 @@ class LocalStorageService {
     );
     folders.add(jsonEncode(newFolder.toJson()));
     await prefs.setStringList(_foldersKey, folders);
+    return newFolder;
   }
 
   Future<List<FolderModel>> getFolders() async {

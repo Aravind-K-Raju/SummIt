@@ -20,15 +20,15 @@ class SummaryTypeSelector extends StatelessWidget {
         const Text(
           'Summary Style',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
             color: AppTheme.textPrimary,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 12,
+          runSpacing: 12,
           children: SummaryType.values.map((type) {
             final isSelected = type == selectedType;
             return ChoiceChip(
@@ -37,18 +37,18 @@ class SummaryTypeSelector extends StatelessWidget {
               onSelected: (selected) {
                 if (selected) onTypeChanged(type);
               },
-              selectedColor: AppTheme.primaryColor.withValues(alpha: 0.1),
-              backgroundColor: AppTheme.surfaceColor.withValues(alpha: 0.7),
+              selectedColor: AppTheme.accentCyan.withValues(alpha: 0.2),
+              backgroundColor: Colors.white.withValues(alpha: 0.05),
               labelStyle: TextStyle(
                 color: isSelected
-                    ? AppTheme.primaryColor
+                    ? AppTheme.accentCyan
                     : AppTheme.textSecondary,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
               ),
               side: BorderSide(
                 color: isSelected
-                    ? AppTheme.primaryColor
-                    : AppTheme.textSecondary.withValues(alpha: 0.2),
+                    ? AppTheme.accentCyan
+                    : Colors.white.withValues(alpha: 0.1),
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),

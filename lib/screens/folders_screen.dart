@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import '../models/folder_model.dart';
 import '../services/local_storage_service.dart';
 import '../theme.dart';
+import '../widgets/gradient_scaffold.dart';
+import '../widgets/glass_container.dart';
 import 'folder_detail_screen.dart';
 
 class FoldersScreen extends StatefulWidget {
-  const FoldersScreen({super.key});
+  final VoidCallback? onBackPressed;
+  const FoldersScreen({super.key, this.onBackPressed});
 
   @override
   State<FoldersScreen> createState() => _FoldersScreenState();
@@ -42,8 +45,14 @@ class _FoldersScreenState extends State<FoldersScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppTheme.surfaceColor.withValues(alpha: 0.9),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.9),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: AppTheme.accentCyan.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
         title: const Text(
           'New Folder',
           style: TextStyle(color: AppTheme.textPrimary),
@@ -52,12 +61,16 @@ class _FoldersScreenState extends State<FoldersScreen> {
           controller: controller,
           decoration: InputDecoration(
             hintText: 'Folder Name',
-            hintStyle: TextStyle(color: AppTheme.textSecondary),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: AppTheme.glassCyan),
+            hintStyle: TextStyle(
+              color: AppTheme.textSecondary.withValues(alpha: 0.7),
             ),
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: AppTheme.glassCyan, width: 2),
+            enabledBorder: UnderlineInputBorder(
+              borderSide: BorderSide(
+                color: AppTheme.accentCyan.withValues(alpha: 0.3),
+              ),
+            ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: AppTheme.accentCyan, width: 2),
             ),
           ),
           style: const TextStyle(color: AppTheme.textPrimary),
@@ -66,9 +79,11 @@ class _FoldersScreenState extends State<FoldersScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
+            child: Text(
               'Cancel',
-              style: TextStyle(color: AppTheme.textSecondary),
+              style: TextStyle(
+                color: AppTheme.textSecondary.withValues(alpha: 0.7),
+              ),
             ),
           ),
           TextButton(
@@ -79,7 +94,7 @@ class _FoldersScreenState extends State<FoldersScreen> {
             child: const Text(
               'Create',
               style: TextStyle(
-                color: AppTheme.glassCyan,
+                color: AppTheme.accentCyan,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -91,7 +106,7 @@ class _FoldersScreenState extends State<FoldersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Folders'),
         centerTitle: true,
@@ -103,28 +118,38 @@ class _FoldersScreenState extends State<FoldersScreen> {
           fontWeight: FontWeight.bold,
         ),
         iconTheme: const IconThemeData(color: AppTheme.textPrimary),
-        automaticallyImplyLeading: false, // Assuming it's a tab
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios, color: AppTheme.textPrimary),
+          onPressed: widget.onBackPressed ?? () => Navigator.pop(context),
+        ),
       ),
       body: _isLoading
           ? const Center(
-              child: CircularProgressIndicator(color: AppTheme.glassCyan),
+              child: CircularProgressIndicator(color: AppTheme.accentCyan),
             )
           : _folders.isEmpty
           ? Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.folder_open,
-                    size: 64,
-                    color: AppTheme.textSecondary.withValues(alpha: 0.3),
+                  Container(
+                    padding: const EdgeInsets.all(30),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.accentCyan.withValues(alpha: 0.1),
+                    ),
+                    child: Icon(
+                      Icons.folder_open_rounded,
+                      size: 64,
+                      color: AppTheme.accentCyan.withValues(alpha: 0.5),
+                    ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
                   Text(
                     'No folders yet',
                     style: TextStyle(
                       fontSize: 18,
-                      color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                      color: AppTheme.textSecondary.withValues(alpha: 0.8),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -133,14 +158,14 @@ class _FoldersScreenState extends State<FoldersScreen> {
                     'Create a folder to organize your notes',
                     style: TextStyle(
                       fontSize: 14,
-                      color: AppTheme.textSecondary.withValues(alpha: 0.4),
+                      color: AppTheme.textSecondary.withValues(alpha: 0.5),
                     ),
                   ),
                 ],
               ),
             )
           : GridView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 16,
@@ -150,7 +175,9 @@ class _FoldersScreenState extends State<FoldersScreen> {
               itemCount: _folders.length,
               itemBuilder: (context, index) {
                 final folder = _folders[index];
-                return GestureDetector(
+                return GlassContainer(
+                  radius: 24,
+                  opacity: 0.05,
                   onTap: () {
                     Navigator.push(
                       context,
@@ -158,63 +185,55 @@ class _FoldersScreenState extends State<FoldersScreen> {
                         builder: (context) =>
                             FolderDetailScreen(folder: folder),
                       ),
-                    ).then((_) => _loadFolders()); // Reload on return
+                    ).then((_) => _loadFolders());
                   },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceColor.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: AppTheme.glassCyan.withValues(alpha: 0.1),
-                        width: 1,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppTheme.accentBlue.withValues(alpha: 0.1),
+                        ),
+                        child: const Icon(
+                          Icons.folder_rounded,
+                          size: 40,
+                          color: AppTheme.accentCyan,
+                        ),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+                      const SizedBox(height: 16),
+                      Text(
+                        folder.name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
                         ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.folder,
-                          size: 48,
-                          color: AppTheme.glassCyan,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${folder.summaryIds.length} items',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textSecondary.withValues(alpha: 0.7),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          folder.name,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.textPrimary,
-                          ),
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${folder.summaryIds.length} items',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 );
               },
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showCreateFolderDialog,
-        backgroundColor: AppTheme.glassCyan,
+        backgroundColor: AppTheme.accentCyan,
         foregroundColor: Colors.black,
-        child: const Icon(Icons.create_new_folder),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: const Icon(Icons.create_new_folder_outlined),
       ),
     );
   }
