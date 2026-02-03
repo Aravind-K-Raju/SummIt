@@ -18,15 +18,9 @@ class GradientScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF1E1B4B), // Deep Purple/Navy
-            Color(0xFF0F172A), // Dark Slate
-            Color(0xFF020617), // Almost Black
-          ],
-          stops: [0.0, 0.5, 1.0],
+        image: DecorationImage(
+          image: AssetImage('assets/images/2149305018.jpg'),
+          fit: BoxFit.cover,
         ),
       ),
       child: Scaffold(

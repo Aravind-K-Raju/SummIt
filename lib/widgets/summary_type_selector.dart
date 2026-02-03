@@ -37,18 +37,18 @@ class SummaryTypeSelector extends StatelessWidget {
               onSelected: (selected) {
                 if (selected) onTypeChanged(type);
               },
-              selectedColor: AppTheme.accentCyan.withValues(alpha: 0.2),
-              backgroundColor: Colors.white.withValues(alpha: 0.05),
+              selectedColor: AppTheme.accentCyan.withValues(alpha: 0.15),
+              backgroundColor:
+                  AppTheme.glassBackground, // Dark background for unselected
               labelStyle: TextStyle(
                 color: isSelected
                     ? AppTheme.accentCyan
                     : AppTheme.textSecondary,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
               side: BorderSide(
-                color: isSelected
-                    ? AppTheme.accentCyan
-                    : Colors.white.withValues(alpha: 0.1),
+                color: isSelected ? AppTheme.accentCyan : AppTheme.glassBorder,
+                width: isSelected ? 1.5 : 1.0,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),

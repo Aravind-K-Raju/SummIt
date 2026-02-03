@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 class GlassContainer extends StatelessWidget {
   final Widget child;
@@ -41,19 +42,15 @@ class GlassContainer extends StatelessWidget {
             borderRadius: shape == BoxShape.circle
                 ? null
                 : BorderRadius.circular(radius),
-            color: Colors.white.withValues(alpha: opacity),
+            color: AppTheme.glassBackground, // Darker background for contrast
             border:
-                border ??
-                Border.all(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  width: 1.0,
-                ),
+                border ?? Border.all(color: AppTheme.glassBorder, width: 1.0),
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Colors.white.withValues(alpha: opacity + 0.05),
-                Colors.white.withValues(alpha: opacity),
+                Colors.white.withValues(alpha: 0.05), // Subtle highlight
+                Colors.white.withValues(alpha: 0.0),
               ],
             ),
           ),

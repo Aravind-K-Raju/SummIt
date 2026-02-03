@@ -2,33 +2,49 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Aurora Glass Palette
-  static const Color deepNavy = Color(0xFF0F172A); // Base background
-  static const Color deepPurple = Color(0xFF1E1B4B); // Gradient end
-  static const Color accentCyan = Color(0xFF00E5FF); // Bright Cyan
-  static const Color accentBlue = Color(0xFF2979FF); // Bright Blue
-  static const Color glassBorder = Color(0x33FFFFFF); // 20% White
+  // Deep Violet / Amethyst Palette - High Contrast & Depth
+  static const Color deepNavy = Color(
+    0xFF0A0518,
+  ); // Almost black violet for depth
+  static const Color deepPurple = Color(0xFF24153D); // Rich deep purple
+
+  // Neon Accents
+  static const Color accentCyan = Color(
+    0xFF40C4FF,
+  ); // Ice Blue (High visibility, thematic)
+  static const Color accentBlue = Color(0xFF651FFF); // Deep Electric Purple
+  static const Color accentPink = Color(
+    0xFFE040FB,
+  ); // Neon Pink accent for gradients
+
+  // Glass System
+  static final Color glassBorder = Colors.white.withValues(
+    alpha: 0.15,
+  ); // Crisp subtle white border
+  static final Color glassBorderActive = accentCyan.withValues(
+    alpha: 0.5,
+  ); // Glowing active border
+  static final Color glassBackground = const Color(
+    0xFF05020A,
+  ).withValues(alpha: 0.6); // DARK glass for contrast
+
   static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFF94A3B8); // Slate 400
+  static const Color textSecondary = Color(0xFFE1BEE7); // Soft pale purple text
 
   // Gradients
   static const LinearGradient backgroundGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF020024), // Very dark blue/black
-      Color(0xFF090979), // Deep rich blue
-      Color(
-        0xFF00D4FF,
-      ), // Cyan hint at the far corner (optional, maybe too bright for full screen)
-    ],
-    stops: [0.0, 0.6, 1.0],
+    colors: [Color(0xFF120B29), Color(0xFF2D1B4E)],
   );
 
   static const LinearGradient subtleGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF1A1F38), Color(0xFF101426)],
+    colors: [
+      Color(0x991A103C), // Transparent Dark Violet
+      Color(0x66120B29), // More transparent
+    ],
   );
 
   static ThemeData get lightTheme {

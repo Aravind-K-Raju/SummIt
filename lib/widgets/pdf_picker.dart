@@ -22,14 +22,16 @@ class PdfPicker extends StatelessWidget {
       onTap: selectedFile == null ? onPickFile : null,
       child: CustomPaint(
         painter: _DottedBorderPainter(
-          color: AppTheme.accentCyan.withValues(alpha: 0.5),
-          strokeWidth: 1.5,
-          gap: 8,
+          color: AppTheme.accentCyan.withValues(
+            alpha: 0.5,
+          ), // Softer, glowing border
+          strokeWidth: 2.0, // Thicker border
+          gap: 6,
           radius: 20,
         ),
         child: GlassContainer(
           radius: 20,
-          opacity: 0.05,
+          opacity: 0.3, // Ignored now as we use glassBackground in widget
           child: SizedBox(
             width: double.infinity,
             height: 200,
