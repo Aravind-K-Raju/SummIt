@@ -19,7 +19,7 @@ class GradientScaffold extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         image: DecorationImage(
-          image: AssetImage('assets/images/2149305018.jpg'),
+          image: AssetImage('assets/images/v859-katie-11.jpg'),
           fit: BoxFit.cover,
         ),
       ),

@@ -9,6 +9,7 @@ import '../widgets/loading_overlay.dart';
 import '../widgets/gradient_scaffold.dart';
 import '../widgets/glass_container.dart';
 import 'summary_screen.dart';
+import 'chat_screen.dart';
 
 class FolderDetailScreen extends StatefulWidget {
   final FolderModel folder;
@@ -24,6 +25,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
   List<SummaryModel> _summaries = [];
   bool _isLoading = true;
   bool _isProcessing = false;
+  double _uploadProgress = 0.0;
 
   @override
   void initState() {
@@ -54,36 +56,50 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
 
       if (result != null) {
         final file = result.files.first;
-        setState(() => _isProcessing = true);
+        setState(() {
+          _isProcessing = true;
+          _uploadProgress = 0.0;
+        });
 
-        // Summarize
+        // Start Chat Session
         final apiService = ApiService();
-        final summaryText = await apiService.summarizeFile(file);
+        final chatSession = await apiService.startChatSession(
+          file,
+          summaryType: SummaryType.detailed, // Default for folder notes
+          onProgress: (bytes, totalBytes) {
+            if (mounted) {
+              setState(() {
+                _uploadProgress = bytes / totalBytes;
+              });
+            }
+          },
+        );
 
-        // Save Summary Global
-        final summaryModel = SummaryModel(
+        // Create persistence record
+        final newSummary = SummaryModel(
           id: DateTime.now().millisecondsSinceEpoch.toString(),
           fileName: file.name,
           date: DateTime.now(),
-          summaryText: summaryText,
-          type: SummaryType.short, // Default or prompt user? Default for now
+          summaryText: 'Chat started...',
+          type: SummaryType.detailed,
+          chatHistory: [],
         );
-        await _storageService.saveSummary(summaryModel);
 
-        // Add to Folder
+        await _storageService.saveSummary(newSummary);
         await _storageService.addSummaryToFolder(
           widget.folder.id,
-          summaryModel.id,
+          newSummary.id,
         );
 
         if (mounted) {
-          // Go to Summary View
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => SummaryScreen(
-                summary: summaryText,
-                initialSummary: summaryModel,
+              builder: (context) => ChatScreen(
+                chatSession: chatSession,
+                fileName: file.name,
+                folder: widget.folder,
+                summaryId: newSummary.id,
               ),
             ),
           );
@@ -98,7 +114,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
       }
     } finally {
       if (mounted) {
-        setState(() => _isProcessing = false);
+        setState(() {
+          _isProcessing = false;
+          _uploadProgress = 0.0;
+        });
       }
     }
   }
@@ -108,6 +127,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
     return LoadingOverlay(
       isLoading: _isProcessing,
       message: 'Analyzing & Adding...',
+      progress: _uploadProgress,
       child: GradientScaffold(
         appBar: AppBar(
           title: Text(widget.folder.name),
@@ -207,6 +227,47 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
                           ),
                         ),
                         onTap: () {
+                          if (summary.chatHistory != null &&
+                              summary.chatHistory!.isNotEmpty) {
+                            // Restore Chat Session?
+                            // We can't fully restore a live Gemini ChatSession object easily without re-initializing context.
+                            // However, we can open ChatScreen in 'read-only' mode or better:
+                            // Re-initialize logic needed?
+                            // The ChatScreen takes a `ChatSession`.
+                            // If we want to continue chatting, we need to restart the session with context.
+                            // But we don't have the File bytes anymore! (Only file path *if* it persists, but mostly we just have text).
+                            // If we just want to VIEW history, we don't need a session.
+                            // BUT ChatScreen requires `ChatSession`.
+                            // Refactor ChatScreen to make ChatSession nullable?
+                            // Or just show SummaryScreen if we can't chat?
+                            // User wants "open past folders showed no content".
+
+                            // CRITICAL: We need the original file content to resume chat.
+                            // LocalStorage doesn't save the PDF bytes.
+                            // We only saved 'summaryText' (which is just a placeholder "Chat started...").
+                            // Implication: We might need to save extracted Text content in SummaryModel if we want to resume?
+                            // Or just accept that old chats are view-only?
+
+                            // Let's assume for now we modify ChatScreen to support 'view-only' or 'resume-from-text' if we save text.
+                            // But wait, `startChatSession` in `ApiService` takes a `PlatformFile` or path.
+                            // If we don't have the file, we can't easily resume *context-aware* chat.
+
+                            // Workaround: Modify ChatScreen to handle null session?
+                            // Or better: Show SummaryScreen but with a "Show Chat History" option?
+                            // The Plan said "Navigate to ChatScreen with loaded history/context".
+
+                            // Let's make ChatScreen accept nullable ChatSession.
+                            // If session is null, disable text input?
+                            // Or try to reconstruct session from saved text? (We didn't save full text).
+
+                            // For now, let's just open SummaryScreen as before since that's safe,
+                            // BUT `SummaryScreen` is not `ChatScreen`.
+                            // User wants to see "Chat History".
+
+                            // I will modify ChatScreen to be nullable session.
+                          }
+
+                          // Default behavior (keep existing for now to avoid breaking build, need to fix ChatScreen first)
                           Navigator.push(
                             context,
                             MaterialPageRoute(

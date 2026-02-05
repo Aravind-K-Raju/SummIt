@@ -80,4 +80,39 @@ class LocalStorageService {
 
     await prefs.setStringList(_foldersKey, updatedFolderList);
   }
+
+  Future<void> updateChatHistory(
+    String summaryId,
+    List<Map<String, dynamic>> history,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final List<String> summaries = prefs.getStringList(_summariesKey) ?? [];
+
+    final updatedSummaries = summaries.map((summaryJson) {
+      final summaryMap = jsonDecode(summaryJson);
+      if (summaryMap['id'] == summaryId) {
+        summaryMap['chatHistory'] = history;
+        return jsonEncode(summaryMap);
+      }
+      return summaryJson;
+    }).toList();
+
+    await prefs.setStringList(_summariesKey, updatedSummaries);
+  }
+
+  Future<void> updateSummaryText(String summaryId, String newText) async {
+    final prefs = await SharedPreferences.getInstance();
+    final List<String> summaries = prefs.getStringList(_summariesKey) ?? [];
+
+    final updatedSummaries = summaries.map((summaryJson) {
+      final summaryMap = jsonDecode(summaryJson);
+      if (summaryMap['id'] == summaryId) {
+        summaryMap['summaryText'] = newText;
+        return jsonEncode(summaryMap);
+      }
+      return summaryJson;
+    }).toList();
+
+    await prefs.setStringList(_summariesKey, updatedSummaries);
+  }
 }

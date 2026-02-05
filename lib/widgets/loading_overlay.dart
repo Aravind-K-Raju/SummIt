@@ -5,12 +5,14 @@ class LoadingOverlay extends StatelessWidget {
   final bool isLoading;
   final Widget child;
   final String message;
+  final double? progress;
 
   const LoadingOverlay({
     super.key,
     required this.isLoading,
     required this.child,
     this.message = 'Processing...',
+    this.progress,
   });
 
   @override
@@ -55,6 +57,27 @@ class LoadingOverlay extends StatelessWidget {
                         color: AppTheme.textPrimary,
                       ),
                     ),
+                    if (progress != null) ...[
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: 150,
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          backgroundColor: AppTheme.accentCyan.withValues(
+                            alpha: 0.1,
+                          ),
+                          color: AppTheme.accentCyan,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${(progress! * 100).toInt()}%',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textSecondary.withValues(alpha: 0.8),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

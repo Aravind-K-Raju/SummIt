@@ -4,10 +4,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import '../theme.dart';
-import '../widgets/custom_button.dart';
 import '../models/summary_model.dart';
-import '../services/flashcard_service.dart';
-import 'flashcard_screen.dart';
 import '../widgets/gradient_scaffold.dart';
 import '../widgets/glass_container.dart';
 
@@ -50,37 +47,6 @@ class SummaryScreen extends StatelessWidget {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Error saving PDF: $e')));
-      }
-    }
-  }
-
-  Future<void> _generateFlashcards(BuildContext context) async {
-    // Show loading indicator
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(color: AppTheme.accentCyan),
-      ),
-    );
-
-    try {
-      final flashcards = await FlashcardService().generateFlashcards(summary);
-      if (context.mounted) {
-        Navigator.pop(context); // Dismiss loading
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => FlashcardScreen(flashcards: flashcards),
-          ),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        Navigator.pop(context); // Dismiss loading
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating flashcards: $e')),
-        );
       }
     }
   }
@@ -192,13 +158,6 @@ class SummaryScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: CustomButton(
-                    text: 'Flashcards',
-                    onPressed: () => _generateFlashcards(context),
                   ),
                 ),
               ],

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../widgets/gradient_scaffold.dart';
-import 'saved_summaries_screen.dart';
 import '../services/local_storage_service.dart';
 import 'folders_screen.dart';
 import '../widgets/file_uploader.dart';
@@ -25,24 +24,11 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (_currentIndex) {
       case 0:
         body = _HomeContent(
-          onSwitchToSaved: () {
-            setState(() {
-              _currentIndex = 2; // Switch to Saved
-            });
-          },
+          onSwitchToSaved: () {}, // No-op or remove usage
         );
         break;
       case 1:
         body = FoldersScreen(
-          onBackPressed: () {
-            setState(() {
-              _currentIndex = 0; // Switch to Home
-            });
-          },
-        );
-        break;
-      case 2:
-        body = SavedSummariesScreen(
           onBackPressed: () {
             setState(() {
               _currentIndex = 0; // Switch to Home
@@ -99,14 +85,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: AppTheme.accentCyan,
               ),
               label: 'Folders',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.history_rounded, color: AppTheme.textSecondary),
-              selectedIcon: Icon(
-                Icons.history_rounded,
-                color: AppTheme.accentCyan,
-              ),
-              label: 'Saved',
             ),
           ],
         ),

@@ -8,6 +8,7 @@ class SummaryModel {
   final DateTime date;
   final String summaryText;
   final SummaryType type;
+  final List<Map<String, dynamic>>? chatHistory;
 
   SummaryModel({
     required this.id,
@@ -15,6 +16,7 @@ class SummaryModel {
     required this.date,
     required this.summaryText,
     required this.type,
+    this.chatHistory,
   });
 
   Map<String, dynamic> toMap() {
@@ -24,6 +26,7 @@ class SummaryModel {
       'date': date.toIso8601String(),
       'summaryText': summaryText,
       'type': type.index,
+      'chatHistory': chatHistory,
     };
   }
 
@@ -34,6 +37,9 @@ class SummaryModel {
       date: DateTime.parse(map['date']),
       summaryText: map['summaryText'],
       type: SummaryType.values[map['type']],
+      chatHistory: map['chatHistory'] != null
+          ? List<Map<String, dynamic>>.from(map['chatHistory'])
+          : null,
     );
   }
 
