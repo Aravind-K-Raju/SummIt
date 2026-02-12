@@ -13,7 +13,7 @@ class ApiService {
   static const String _modelName = 'gemini-2.5-flash-lite';
 
   Future<ChatSession> startChatSession(
-    PlatformFile file, {
+    PlatformFile? file, {
     required SummaryType summaryType,
     void Function(int bytes, int totalBytes)? onProgress,
   }) async {
@@ -36,17 +36,19 @@ class ApiService {
 
     String textContent = '';
 
-    if (file.extension?.toLowerCase() == 'pdf' && file.path != null) {
-      try {
-        textContent = await ReadPdfText.getPDFtext(file.path!);
-      } catch (e) {
-        throw Exception('Failed to extract text from PDF: $e');
+    if (file != null) {
+      if (file.extension?.toLowerCase() == 'pdf' && file.path != null) {
+        try {
+          textContent = await ReadPdfText.getPDFtext(file.path!);
+        } catch (e) {
+          throw Exception('Failed to extract text from PDF: $e');
+        }
+      } else if (file.path != null) {
+        // Fallback for text files
+        textContent = await File(file.path!).readAsString();
+      } else {
+        throw Exception('Unable to read file content');
       }
-    } else if (file.path != null) {
-      // Fallback for text files
-      textContent = await File(file.path!).readAsString();
-    } else {
-      throw Exception('Unable to read file content');
     }
 
     String styleInstruction = '';
@@ -72,7 +74,9 @@ class ApiService {
     final history = [
       Content.multi([
         TextPart(
-          'You are a helpful assistant. $styleInstruction Use the following document content as context to answer the user\'s questions. If the user asks for a summary, provide a key point summary following the requested style.\n\nDocument Content:\n$textContent',
+          textContent.isNotEmpty
+              ? 'You are a helpful assistant. $styleInstruction Use the following document content as context to answer the user\'s questions. If the user asks for a summary, provide a key point summary following the requested style.\n\nDocument Content:\n$textContent'
+              : 'You are a helpful assistant. Answer the user\'s questions to the best of your ability. $styleInstruction',
         ),
       ]),
     ];

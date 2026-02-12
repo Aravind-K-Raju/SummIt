@@ -186,6 +186,8 @@ class _ChatScreenState extends State<ChatScreen> {
           );
         }
 
+        if (!mounted) return;
+
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -238,14 +240,15 @@ class _ChatScreenState extends State<ChatScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.summarize_outlined,
-              color: AppTheme.accentCyan,
+          if (widget.summaryId != null || widget.folder != null)
+            IconButton(
+              icon: const Icon(
+                Icons.summarize_outlined,
+                color: AppTheme.accentCyan,
+              ),
+              tooltip: 'View Summary',
+              onPressed: () => _generateAndShowSummary(),
             ),
-            tooltip: 'View Summary',
-            onPressed: () => _generateAndShowSummary(),
-          ),
         ],
       ),
       body: Column(
@@ -327,7 +330,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     style: const TextStyle(color: AppTheme.textPrimary),
                     decoration: InputDecoration(
                       hintText: widget.chatSession != null
-                          ? 'Ask about this PDF...'
+                          ? (widget.summaryId != null || widget.folder != null
+                                ? 'Ask about this PDF...'
+                                : 'Ask anything...')
                           : 'Chat history (Read Only)',
                       hintStyle: TextStyle(
                         color: AppTheme.textSecondary.withValues(alpha: 0.5),

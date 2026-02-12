@@ -5,8 +5,9 @@ import '../services/local_storage_service.dart';
 import 'folders_screen.dart';
 import '../widgets/file_uploader.dart';
 import 'folder_upload_screen.dart';
-
-import 'package:flutter/services.dart';
+import '../services/api_service.dart';
+import '../models/summary_model.dart';
+import 'chat_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -103,6 +104,180 @@ class _HomeContent extends StatefulWidget {
 }
 
 class _HomeContentState extends State<_HomeContent> {
+  bool _isLoadingChat = false;
+
+  Future<void> _startQuickChat() async {
+    setState(() => _isLoadingChat = true);
+    try {
+      final apiService = ApiService();
+      final session = await apiService.startChatSession(
+        null, // No file for quick questions
+        summaryType: SummaryType.short,
+      );
+
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                ChatScreen(chatSession: session, fileName: 'General Chat'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to start chat: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingChat = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: const Text('SummIt'),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        titleTextStyle: const TextStyle(
+          color: AppTheme.textPrimary,
+          fontSize: 28,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 1.2,
+        ),
+      ),
+      body: Center(
+        child: _isLoadingChat
+            ? const CircularProgressIndicator(color: AppTheme.accentCyan)
+            : Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildOptionCard(
+                      context,
+                      title: 'Add Subject',
+                      icon: Icons.upload_file_rounded,
+                      description: 'Upload notes & create subjects',
+                      color: AppTheme.accentBlue,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => _SubjectCreationView(
+                              onSwitchToSaved: widget.onSwitchToSaved,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    _buildOptionCard(
+                      context,
+                      title: 'Quick Questions',
+                      icon: Icons.chat_bubble_outline_rounded,
+                      description: 'Ask anything without a file',
+                      color: AppTheme.accentCyan,
+                      onTap: _startQuickChat,
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildOptionCard(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required String description,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppTheme.glassBackground, // Use glass background
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: color.withValues(alpha: 0.3), width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.1),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 32),
+            ),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    description,
+                    style: TextStyle(
+                      color: AppTheme.textSecondary.withValues(alpha: 0.8),
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: AppTheme.textSecondary.withValues(alpha: 0.5),
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SubjectCreationView extends StatefulWidget {
+  final VoidCallback? onSwitchToSaved;
+
+  const _SubjectCreationView({this.onSwitchToSaved});
+
+  @override
+  State<_SubjectCreationView> createState() => _SubjectCreationViewState();
+}
+
+class _SubjectCreationViewState extends State<_SubjectCreationView> {
   final LocalStorageService _storageService = LocalStorageService();
 
   Future<void> _createSubject() async {
@@ -186,19 +361,18 @@ class _HomeContentState extends State<_HomeContent> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('SummIt'),
+        title: const Text('Add Subject'),
         centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
         titleTextStyle: const TextStyle(
           color: AppTheme.textPrimary,
-          fontSize: 28,
+          fontSize: 24,
           fontWeight: FontWeight.bold,
-          letterSpacing: 1.2,
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios, color: AppTheme.textPrimary),
-          onPressed: () => SystemNavigator.pop(),
+          onPressed: () => Navigator.pop(context),
         ),
       ),
       body: FileUploader(
@@ -210,7 +384,7 @@ class _HomeContentState extends State<_HomeContent> {
             color: Colors.black,
           ),
           label: const Text(
-            'Add Subject',
+            'Create New Subject',
             style: TextStyle(
               color: Colors.black,
               fontSize: 16,
