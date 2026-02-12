@@ -3,8 +3,7 @@ import '../theme.dart';
 import '../widgets/gradient_scaffold.dart';
 import '../services/local_storage_service.dart';
 import 'folders_screen.dart';
-import '../widgets/file_uploader.dart';
-import 'folder_upload_screen.dart';
+import 'folder_detail_screen.dart';
 import '../services/api_service.dart';
 import '../models/summary_model.dart';
 import 'chat_screen.dart';
@@ -105,6 +104,7 @@ class _HomeContent extends StatefulWidget {
 
 class _HomeContentState extends State<_HomeContent> {
   bool _isLoadingChat = false;
+  final LocalStorageService _storageService = LocalStorageService();
 
   Future<void> _startQuickChat() async {
     setState(() => _isLoadingChat = true);
@@ -140,6 +140,86 @@ class _HomeContentState extends State<_HomeContent> {
     }
   }
 
+  Future<void> _createSubject() async {
+    final TextEditingController controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.9),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: AppTheme.accentCyan.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
+        title: const Text(
+          'New Subject',
+          style: TextStyle(color: AppTheme.textPrimary),
+        ),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            hintText: 'Subject Name',
+            hintStyle: TextStyle(
+              color: AppTheme.textSecondary.withValues(alpha: 0.7),
+            ),
+            enabledBorder: UnderlineInputBorder(
+              borderSide: BorderSide(
+                color: AppTheme.accentCyan.withValues(alpha: 0.3),
+              ),
+            ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: AppTheme.accentCyan, width: 2),
+            ),
+          ),
+          style: const TextStyle(color: AppTheme.textPrimary),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppTheme.textSecondary.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              if (controller.text.trim().isNotEmpty) {
+                final folder = await _storageService.createFolder(
+                  controller.text.trim(),
+                );
+                if (context.mounted) {
+                  Navigator.pop(context); // Close dialog
+                  // Navigate to Folder Detail (Empty Folder View)
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      // We need to import FolderDetailScreen, assumed available in 'folder_detail_screen.dart'
+                      // Check imports above or add if missing.
+                      // 'folder_detail_screen.dart' is needed.
+                      builder: (context) => FolderDetailScreen(folder: folder),
+                    ),
+                  );
+                }
+              }
+            },
+            child: const Text(
+              'Create',
+              style: TextStyle(
+                color: AppTheme.accentCyan,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -167,19 +247,10 @@ class _HomeContentState extends State<_HomeContent> {
                     _buildOptionCard(
                       context,
                       title: 'Add Subject',
-                      icon: Icons.upload_file_rounded,
-                      description: 'Upload notes & create subjects',
+                      icon: Icons.create_new_folder_outlined, // Updated icon
+                      description: 'Create a new subject folder',
                       color: AppTheme.accentBlue,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => _SubjectCreationView(
-                              onSwitchToSaved: widget.onSwitchToSaved,
-                            ),
-                          ),
-                        );
-                      },
+                      onTap: _createSubject, // Call logic directly
                     ),
                     const SizedBox(height: 24),
                     _buildOptionCard(
@@ -262,145 +333,6 @@ class _HomeContentState extends State<_HomeContent> {
               size: 20,
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SubjectCreationView extends StatefulWidget {
-  final VoidCallback? onSwitchToSaved;
-
-  const _SubjectCreationView({this.onSwitchToSaved});
-
-  @override
-  State<_SubjectCreationView> createState() => _SubjectCreationViewState();
-}
-
-class _SubjectCreationViewState extends State<_SubjectCreationView> {
-  final LocalStorageService _storageService = LocalStorageService();
-
-  Future<void> _createSubject() async {
-    final TextEditingController controller = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.9),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: AppTheme.accentCyan.withValues(alpha: 0.2),
-            width: 1,
-          ),
-        ),
-        title: const Text(
-          'New Subject',
-          style: TextStyle(color: AppTheme.textPrimary),
-        ),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            hintText: 'Subject Name',
-            hintStyle: TextStyle(
-              color: AppTheme.textSecondary.withValues(alpha: 0.7),
-            ),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(
-                color: AppTheme.accentCyan.withValues(alpha: 0.3),
-              ),
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: AppTheme.accentCyan, width: 2),
-            ),
-          ),
-          style: const TextStyle(color: AppTheme.textPrimary),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Cancel',
-              style: TextStyle(
-                color: AppTheme.textSecondary.withValues(alpha: 0.7),
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              if (controller.text.trim().isNotEmpty) {
-                final folder = await _storageService.createFolder(
-                  controller.text.trim(),
-                );
-                if (context.mounted) {
-                  Navigator.pop(context); // Close dialog
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => FolderUploadScreen(folder: folder),
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text(
-              'Create & Upload',
-              style: TextStyle(
-                color: AppTheme.accentCyan,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: const Text('Add Subject'),
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        titleTextStyle: const TextStyle(
-          color: AppTheme.textPrimary,
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: AppTheme.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: FileUploader(
-        onSwitchToSaved: widget.onSwitchToSaved,
-        footerContent: ElevatedButton.icon(
-          onPressed: _createSubject,
-          icon: const Icon(
-            Icons.create_new_folder_outlined,
-            color: Colors.black,
-          ),
-          label: const Text(
-            'Create New Subject',
-            style: TextStyle(
-              color: Colors.black,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.accentCyan,
-            foregroundColor: Colors.black,
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            elevation: 4,
-            shadowColor: AppTheme.accentCyan.withValues(alpha: 0.4),
-          ),
         ),
       ),
     );
