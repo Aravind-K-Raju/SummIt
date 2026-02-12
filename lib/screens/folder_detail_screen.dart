@@ -45,11 +45,23 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
 
   Future<void> _loadSummaries() async {
     setState(() => _isLoading = true);
+
+    // 1. Fetch fresh folder data to get updated summaryIds
+    final allFolders = await _storageService.getFolders();
+    final freshFolder = allFolders.firstWhere(
+      (f) => f.id == widget.folder.id,
+      orElse: () =>
+          widget.folder, // Fallback (shouldn't happen if folder exists)
+    );
+
+    // 2. Fetch all summaries
     final allSummaries = await _storageService.getSummaries();
+
     if (!mounted) return;
-    // Filter by IDs in the folder
+
+    // 3. Filter using the FRESH folder's summaryIds
     final folderSummaries = allSummaries
-        .where((s) => widget.folder.summaryIds.contains(s.id))
+        .where((s) => freshFolder.summaryIds.contains(s.id))
         .toList();
 
     setState(() {

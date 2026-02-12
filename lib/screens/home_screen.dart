@@ -3,7 +3,8 @@ import '../theme.dart';
 import '../widgets/gradient_scaffold.dart';
 import '../services/local_storage_service.dart';
 import 'folders_screen.dart';
-import 'folder_detail_screen.dart';
+// import 'folder_detail_screen.dart'; // Removed as unused
+
 import '../services/api_service.dart';
 import '../models/summary_model.dart';
 import 'chat_screen.dart';
@@ -194,16 +195,42 @@ class _HomeContentState extends State<_HomeContent> {
                 );
                 if (context.mounted) {
                   Navigator.pop(context); // Close dialog
-                  // Navigate to Folder Detail (Empty Folder View)
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      // We need to import FolderDetailScreen, assumed available in 'folder_detail_screen.dart'
-                      // Check imports above or add if missing.
-                      // 'folder_detail_screen.dart' is needed.
-                      builder: (context) => FolderDetailScreen(folder: folder),
-                    ),
-                  );
+                  // Start empty chat session for the new subject
+                  final apiService = ApiService();
+                  // We can't await in setState or inside build easily without loading state,
+                  // but we are in an async callback.
+                  // We should probably show loading? The dialog is open.
+                  // Let's just await here.
+
+                  try {
+                    final chatSession = await apiService
+                        .startMultiFileChatSession(
+                          [], // No files yet
+                          summaryType: SummaryType.detailed,
+                        );
+
+                    if (context.mounted) {
+                      Navigator.pop(context); // Close dialog
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ChatScreen(
+                            chatSession: chatSession,
+                            fileName: folder.name,
+                            folder: folder,
+                          ),
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    debugPrint("Error starting chat: $e");
+                    if (context.mounted) {
+                      Navigator.pop(
+                        context,
+                      ); // Close dialog even on error to avoid sticking?
+                      // Or show error
+                    }
+                  }
                 }
               }
             },
