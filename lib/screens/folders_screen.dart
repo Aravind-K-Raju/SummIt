@@ -4,7 +4,11 @@ import '../services/local_storage_service.dart';
 import '../theme.dart';
 import '../widgets/gradient_scaffold.dart';
 import '../widgets/glass_container.dart';
-import 'folder_detail_screen.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
+import '../services/api_service.dart';
+import '../models/summary_model.dart';
+import 'chat_screen.dart';
 
 class FoldersScreen extends StatefulWidget {
   final VoidCallback? onBackPressed;
@@ -179,52 +183,76 @@ class _FoldersScreenState extends State<FoldersScreen> {
                   radius: 24,
                   opacity: 0.05,
                   onTap: () async {
-                    if (folder.summaryIds.length == 1) {
-                      // Auto-open the single file's chat
-                      // We need to fetch the summary details first to know file path/history
-                      // This might require a small refactor or we can quick-fetch.
-                      // Since we don't have the summary object here, we have to load it.
-                      // Loading all summaries might be heavy?
-                      // Let's just go to FolderDetail for now as "Auto-open" might be confusing navigation-wise
-                      // if user wants to delete the file or see details.
-                      // BUT request was "folder card... should directly load the previous chat".
-                      // So we MUST implement it.
-
-                      // Fetch summaries to find the one.
+                    setState(() => _isLoading = true);
+                    try {
+                      // 1. Fetch all summaries to get file paths
                       final allSummaries = await _storageService.getSummaries();
-                      if (!context.mounted) return;
-                      try {
-                        final summary = allSummaries.firstWhere(
-                          (s) => s.id == folder.summaryIds.first,
-                        );
+                      final folderSummaries = allSummaries
+                          .where((s) => folder.summaryIds.contains(s.id))
+                          .toList();
 
-                        // Trigger "Open Chat" logic (duplicated from FolderDetailScreen, ideally refactor to helper)
-                        // For simplicity/robustness, let's navigate to FolderDetailScreen and then
-                        // maybe auto-trigger? OR just duplicate logic.
-                        // Duplicating logic here requires Context and State management for loading.
-                        // Better approach: Pass a flag to FolderDetailScreen to auto-open?
+                      if (!context.mounted) return;
+
+                      // 2. Prepare files for chat
+                      final files = folderSummaries
+                          .where((s) => s.filePath != null)
+                          .map(
+                            (s) => PlatformFile(
+                              name: s.fileName,
+                              size: 0,
+                              path: s.filePath,
+                            ),
+                          )
+                          .toList();
+
+                      final apiService = ApiService();
+                      ChatSession chatSession;
+
+                      // 3. Resume or Start Chat
+                      if (folder.chatHistory != null &&
+                          folder.chatHistory!.isNotEmpty) {
+                        final history = folder.chatHistory!.map((msgMap) {
+                          final role = msgMap['role'];
+                          final parts = (msgMap['parts'] as List)
+                              .map((p) => TextPart(p['text']))
+                              .toList();
+                          return role == 'user'
+                              ? Content.multi(parts)
+                              : Content.model(parts);
+                        }).toList();
+                        chatSession = await apiService.resumeChatSession(
+                          history,
+                        );
+                      } else {
+                        // Start new multi-file session (even if empty)
+                        chatSession = await apiService
+                            .startMultiFileChatSession(
+                              files,
+                              summaryType: SummaryType.detailed,
+                            );
+                      }
+
+                      if (context.mounted) {
+                        setState(() => _isLoading = false);
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => FolderDetailScreen(
+                            builder: (context) => ChatScreen(
+                              chatSession: chatSession,
+                              fileName: folder.name, // Folder Name as Title
                               folder: folder,
-                              autoOpenSummaryId: summary.id,
                             ),
                           ),
                         ).then((_) => _loadFolders());
-                        return;
-                      } catch (e) {
-                        // Summary not found, fall through to normal open
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        setState(() => _isLoading = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Failed to open chat: $e')),
+                        );
                       }
                     }
-
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            FolderDetailScreen(folder: folder),
-                      ),
-                    ).then((_) => _loadFolders());
                   },
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

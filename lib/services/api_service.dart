@@ -17,37 +17,56 @@ class ApiService {
     required SummaryType summaryType,
     void Function(int bytes, int totalBytes)? onProgress,
   }) async {
+    // Reuse the multi-file logic even for single files for consistency
+    if (file != null) {
+      return startMultiFileChatSession([file], summaryType: summaryType);
+    }
+    // Fallback for empty chat
+    return startMultiFileChatSession([], summaryType: summaryType);
+  }
+
+  Future<ChatSession> startMultiFileChatSession(
+    List<PlatformFile> files, {
+    required SummaryType summaryType,
+  }) async {
     final apiKey = dotenv.env['GEMINI_API_KEY'];
     if (apiKey == null || apiKey.isEmpty) {
       throw Exception('GEMINI_API_KEY is not set in .env file');
     }
 
-    // configure client
-    final baseClient = http.Client();
-    final client = onProgress != null
-        ? ProgressHttpClient(baseClient, onProgress: onProgress)
-        : baseClient;
+    final model = GenerativeModel(model: _modelName, apiKey: apiKey);
 
-    final model = GenerativeModel(
-      model: _modelName,
-      apiKey: apiKey,
-      httpClient: client,
-    );
+    StringBuffer combinedContent = StringBuffer();
+    int successfulFiles = 0;
 
-    String textContent = '';
+    for (var file in files) {
+      String fileContent = '';
+      String filePath = file.path ?? '';
 
-    if (file != null) {
-      if (file.extension?.toLowerCase() == 'pdf' && file.path != null) {
-        try {
-          textContent = await ReadPdfText.getPDFtext(file.path!);
-        } catch (e) {
-          throw Exception('Failed to extract text from PDF: $e');
+      if (filePath.isEmpty) continue;
+
+      // Check if file actually exists before trying to read
+      final ioFile = File(filePath);
+      if (!await ioFile.exists()) {
+        continue;
+      }
+
+      try {
+        if (file.extension?.toLowerCase() == 'pdf' ||
+            filePath.toLowerCase().endsWith('.pdf')) {
+          fileContent = await ReadPdfText.getPDFtext(filePath);
+        } else {
+          fileContent = await ioFile.readAsString();
         }
-      } else if (file.path != null) {
-        // Fallback for text files
-        textContent = await File(file.path!).readAsString();
-      } else {
-        throw Exception('Unable to read file content');
+
+        if (fileContent.trim().isNotEmpty) {
+          combinedContent.writeln('\n=== DOCUMENT START: ${file.name} ===');
+          combinedContent.writeln(fileContent);
+          combinedContent.writeln('=== DOCUMENT END: ${file.name} ===\n');
+          successfulFiles++;
+        }
+      } catch (e) {
+        // Ignore read errors for individual files
       }
     }
 
@@ -71,12 +90,19 @@ class ApiService {
         break;
     }
 
+    // Default System Prompt (Even if no files)
+    final systemPrompt =
+        'You are a helpful study assistant. $styleInstruction\n'
+        'You have access to $successfulFiles uploaded document(s). '
+        'Answer based on the provided context if available. '
+        'If the answer is not in the documents, state that explicitly.\n\n'
+        'CONTEXT DOCUMENTS:\n${combinedContent.toString()}';
+
     final history = [
-      Content.multi([
+      Content.text(systemPrompt),
+      Content.model([
         TextPart(
-          textContent.isNotEmpty
-              ? 'You are a helpful assistant. $styleInstruction Use the following document content as context to answer the user\'s questions. If the user asks for a summary, provide a key point summary following the requested style.\n\nDocument Content:\n$textContent'
-              : 'You are a helpful assistant. Answer the user\'s questions to the best of your ability. $styleInstruction',
+          'Understood. I rely on the provided $successfulFiles document(s) for context.',
         ),
       ]),
     ];

@@ -3,12 +3,14 @@ class FolderModel {
   final String name;
   final DateTime dateCreated;
   final List<String> summaryIds;
+  final List<Map<String, dynamic>>? chatHistory;
 
   FolderModel({
     required this.id,
     required this.name,
     required this.dateCreated,
     required this.summaryIds,
+    this.chatHistory,
   });
 
   Map<String, dynamic> toJson() {
@@ -17,6 +19,7 @@ class FolderModel {
       'name': name,
       'dateCreated': dateCreated.toIso8601String(),
       'summaryIds': summaryIds,
+      'chatHistory': chatHistory,
     };
   }
 
@@ -26,6 +29,9 @@ class FolderModel {
       name: json['name'],
       dateCreated: DateTime.parse(json['dateCreated']),
       summaryIds: List<String>.from(json['summaryIds'] ?? []),
+      chatHistory: json['chatHistory'] != null
+          ? List<Map<String, dynamic>>.from(json['chatHistory'])
+          : null,
     );
   }
 }

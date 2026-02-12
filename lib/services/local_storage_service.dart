@@ -72,6 +72,7 @@ class LocalStorageService {
           name: folder.name,
           dateCreated: folder.dateCreated,
           summaryIds: updatedIds,
+          chatHistory: folder.chatHistory, // Preserve history
         );
         return jsonEncode(updatedFolder.toJson());
       }
@@ -114,5 +115,24 @@ class LocalStorageService {
     }).toList();
 
     await prefs.setStringList(_summariesKey, updatedSummaries);
+  }
+
+  Future<void> updateFolderChatHistory(
+    String folderId,
+    List<Map<String, dynamic>> history,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final List<String> folders = prefs.getStringList(_foldersKey) ?? [];
+
+    final updatedFolders = folders.map((folderJson) {
+      final folderMap = jsonDecode(folderJson);
+      if (folderMap['id'] == folderId) {
+        folderMap['chatHistory'] = history;
+        return jsonEncode(folderMap);
+      }
+      return folderJson;
+    }).toList();
+
+    await prefs.setStringList(_foldersKey, updatedFolders);
   }
 }

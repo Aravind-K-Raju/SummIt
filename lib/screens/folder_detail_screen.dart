@@ -10,16 +10,20 @@ import '../widgets/loading_overlay.dart';
 import '../widgets/gradient_scaffold.dart';
 import '../widgets/glass_container.dart';
 import 'summary_screen.dart';
+import 'dart:io';
+import 'package:read_pdf_text/read_pdf_text.dart';
 import 'chat_screen.dart';
 
 class FolderDetailScreen extends StatefulWidget {
   final FolderModel folder;
   final String? autoOpenSummaryId;
+  final bool isSelectionMode;
 
   const FolderDetailScreen({
     super.key,
     required this.folder,
     this.autoOpenSummaryId,
+    this.isSelectionMode = false,
   });
 
   @override
@@ -214,6 +218,34 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
           newSummary.id,
         );
 
+        if (widget.isSelectionMode) {
+          // In selection mode, we just return the new summary/file info and exit
+          // We need to extract text here or let ChatScreen do it?
+          // ChatScreen expects text to inject. We can extract here or there.
+          // Let's do it here to keep ChatScreen UI free of heavy lifting if possible?
+          // Actually user said: "Navigator.pop(context, result) returning the FileModel AND the extractedText."
+          // So we should extract here.
+
+          String extractedText = '';
+          try {
+            if (file.name.toLowerCase().endsWith('.pdf')) {
+              extractedText = await ReadPdfText.getPDFtext(file.path!);
+            } else {
+              extractedText = await File(file.path!).readAsString();
+            }
+          } catch (e) {
+            debugPrint("Error extracting text for chat injection: $e");
+          }
+
+          if (mounted) {
+            Navigator.pop(context, {
+              'summary': newSummary,
+              'text': extractedText,
+            });
+          }
+          return;
+        }
+
         if (mounted) {
           Navigator.push(
             context,
@@ -349,7 +381,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
                             ),
                           ),
                         ),
-                        onTap: () => _openSummaryChat(summary),
+                        onTap: widget.isSelectionMode
+                            ? null // Disable opening individual chat in selection mode
+                            : () => _openSummaryChat(summary),
                       ),
                     ),
                   );
@@ -363,7 +397,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
           highlightElevation: 0,
           icon: const Icon(Icons.add_rounded),
           label: const Text(
-            'Add Note',
+            'Add File', // Changed from 'Add Note'
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
         ),

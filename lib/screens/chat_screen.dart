@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/gradient_scaffold.dart';
 import 'summary_screen.dart';
 import '../services/local_storage_service.dart';
+import 'folder_detail_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   final ChatSession? chatSession;
@@ -57,6 +58,10 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _updatePersistence() async {
+    if (widget.folder != null) {
+      await _updateFolderPersistence();
+      return;
+    }
     if (widget.summaryId == null) return;
 
     // Convert _messages to simplified history map
@@ -71,6 +76,81 @@ class _ChatScreenState extends State<ChatScreen> {
     }).toList();
 
     await _storageService.updateChatHistory(widget.summaryId!, historyMap);
+  }
+
+  Future<void> _manageFiles() async {
+    if (widget.folder == null) return;
+
+    // Open Folder Detail in Selection Mode
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            FolderDetailScreen(folder: widget.folder!, isSelectionMode: true),
+      ),
+    );
+
+    // Handle returned new file
+    if (result != null && result is Map && mounted) {
+      final summary =
+          result['summary']; // SummaryModel (though we might not need full obj)
+      final text = result['text'] as String;
+      final fileName = summary.fileName;
+
+      if (text.isNotEmpty && widget.chatSession != null) {
+        setState(() {
+          _isTyping = true;
+          // Add a system-like message to UI to indicate update
+          _messages.add(
+            Content.model([
+              TextPart('System Update: Added file "$fileName" to context.'),
+            ]),
+          );
+        });
+
+        try {
+          // Send invisible system prompt to update context
+          final systemUpdate =
+              'System Update: The user has added a new file named "$fileName". Here is its content. Update your context to include this information for future answers.\n\n=== NEW DOCUMENT START: $fileName ===\n$text\n=== NEW DOCUMENT END: $fileName ===';
+
+          // We send this to the model so it "sees" it in history.
+          await widget.chatSession!.sendMessage(Content.text(systemUpdate));
+
+          setState(() => _isTyping = false);
+          _scrollToBottom();
+
+          // Update Persistence for Folder
+          // We need to re-fetch folder to get latest summary IDs if they changed?
+          // Actually _manageFiles (FolderDetailScreen) added the summary to folder DB.
+          // We just need to update the chat history on the Folder object in DB.
+
+          // Helper to update persistence
+          await _updateFolderPersistence();
+        } catch (e) {
+          debugPrint("Error updating context: $e");
+          setState(() => _isTyping = false);
+        }
+      }
+    }
+  }
+
+  Future<void> _updateFolderPersistence() async {
+    if (widget.folder == null) return;
+
+    final historyMap = _messages.map((c) {
+      return {
+        'role': c.role,
+        'parts': c.parts
+            .whereType<TextPart>()
+            .map((p) => {'text': p.text})
+            .toList(),
+      };
+    }).toList();
+
+    await _storageService.updateFolderChatHistory(
+      widget.folder!.id,
+      historyMap,
+    );
   }
 
   Future<void> _sendMessage() async {
@@ -250,6 +330,15 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
               tooltip: 'View Summary',
               onPressed: () => _generateAndShowSummary(),
+            ),
+          if (widget.folder != null)
+            IconButton(
+              icon: const Icon(
+                Icons.folder_open_rounded,
+                color: AppTheme.accentCyan,
+              ),
+              tooltip: 'Manage Files',
+              onPressed: _manageFiles,
             ),
         ],
       ),
