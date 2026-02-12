@@ -1,8 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:path_provider/path_provider.dart';
-import 'dart:io';
 import '../theme.dart';
 import '../models/summary_model.dart';
 import '../widgets/gradient_scaffold.dart';
@@ -13,43 +9,6 @@ class SummaryScreen extends StatelessWidget {
   final SummaryModel? initialSummary;
 
   const SummaryScreen({super.key, required this.summary, this.initialSummary});
-
-  void _copyToClipboard(BuildContext context) {
-    Clipboard.setData(ClipboardData(text: summary));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Summary copied to clipboard')),
-    );
-  }
-
-  Future<void> _downloadPdf(BuildContext context) async {
-    final pdf = pw.Document();
-    pdf.addPage(
-      pw.Page(
-        build: (pw.Context context) {
-          return pw.Center(child: pw.Text(summary));
-        },
-      ),
-    );
-
-    try {
-      final output = await getApplicationDocumentsDirectory();
-      final file = File(
-        '${output.path}/summary_${DateTime.now().millisecondsSinceEpoch}.pdf',
-      );
-      await file.writeAsBytes(await pdf.save());
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('PDF saved to ${file.path}')));
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error saving PDF: $e')));
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,31 +22,7 @@ class SummaryScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_ios, color: AppTheme.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.download, color: AppTheme.accentCyan),
-            color: AppTheme.deepNavy.withValues(alpha: 0.9),
-            onSelected: (value) {
-              if (value == 'pdf') _downloadPdf(context);
-            },
-            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-              const PopupMenuItem<String>(
-                value: 'pdf',
-                child: Text(
-                  'Download as PDF',
-                  style: TextStyle(color: AppTheme.textPrimary),
-                ),
-              ),
-              const PopupMenuItem<String>(
-                value: 'txt',
-                child: Text(
-                  'Download as TXT (Coming Soon)',
-                  style: TextStyle(color: AppTheme.textSecondary),
-                ),
-              ),
-            ],
-          ),
-        ],
+        actions: const [], // Removed actions
         titleTextStyle: const TextStyle(
           color: AppTheme.textPrimary,
           fontSize: 20,
@@ -130,37 +65,6 @@ class SummaryScreen extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _copyToClipboard(context),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      side: const BorderSide(color: AppTheme.accentCyan),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.copy, color: AppTheme.accentCyan),
-                        SizedBox(width: 8),
-                        Text(
-                          'Copy',
-                          style: TextStyle(
-                            color: AppTheme.accentCyan,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
             ),
           ],
         ),

@@ -145,7 +145,7 @@ class _HomeContentState extends State<_HomeContent> {
     final TextEditingController controller = TextEditingController();
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.9),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -179,7 +179,7 @@ class _HomeContentState extends State<_HomeContent> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(
               'Cancel',
               style: TextStyle(
@@ -193,14 +193,11 @@ class _HomeContentState extends State<_HomeContent> {
                 final folder = await _storageService.createFolder(
                   controller.text.trim(),
                 );
-                if (context.mounted) {
-                  Navigator.pop(context); // Close dialog
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext); // Close dialog
+
                   // Start empty chat session for the new subject
                   final apiService = ApiService();
-                  // We can't await in setState or inside build easily without loading state,
-                  // but we are in an async callback.
-                  // We should probably show loading? The dialog is open.
-                  // Let's just await here.
 
                   try {
                     final chatSession = await apiService
@@ -209,10 +206,10 @@ class _HomeContentState extends State<_HomeContent> {
                           summaryType: SummaryType.detailed,
                         );
 
-                    if (context.mounted) {
-                      Navigator.pop(context); // Close dialog
+                    if (mounted) {
+                      // Use outer context mounted check
                       Navigator.push(
-                        context,
+                        context, // Use outer context
                         MaterialPageRoute(
                           builder: (context) => ChatScreen(
                             chatSession: chatSession,
@@ -224,12 +221,7 @@ class _HomeContentState extends State<_HomeContent> {
                     }
                   } catch (e) {
                     debugPrint("Error starting chat: $e");
-                    if (context.mounted) {
-                      Navigator.pop(
-                        context,
-                      ); // Close dialog even on error to avoid sticking?
-                      // Or show error
-                    }
+                    // Optionally show error snackbar using outer context
                   }
                 }
               }

@@ -108,6 +108,69 @@ class _FoldersScreenState extends State<FoldersScreen> {
     );
   }
 
+  void _showDeleteConfirmation(FolderModel folder) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.95),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: Colors.redAccent.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
+        title: const Text(
+          'Delete Folder',
+          style: TextStyle(color: AppTheme.textPrimary),
+        ),
+        content: Text(
+          'Are you sure you want to delete "${folder.name}"?\n\nThis will remove all app-generated data (chats, summaries) but will NOT delete your original files.',
+          style: TextStyle(
+            color: AppTheme.textSecondary.withValues(alpha: 0.9),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppTheme.textSecondary.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context); // Close dialog
+              setState(() => _isLoading = true);
+              await _storageService.deleteFolderAndContents(folder.id);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Deleted "${folder.name}"',
+                      style: const TextStyle(color: AppTheme.deepNavy),
+                    ),
+                    backgroundColor: AppTheme.accentCyan,
+                  ),
+                );
+              }
+              _loadFolders();
+            },
+            child: const Text(
+              'Delete',
+              style: TextStyle(
+                color: Colors.redAccent,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
@@ -241,6 +304,7 @@ class _FoldersScreenState extends State<FoldersScreen> {
                               chatSession: chatSession,
                               fileName: folder.name, // Folder Name as Title
                               folder: folder,
+                              initialHistory: folder.chatHistory,
                             ),
                           ),
                         ).then((_) => _loadFolders());
@@ -254,39 +318,62 @@ class _FoldersScreenState extends State<FoldersScreen> {
                       }
                     }
                   },
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  child: Stack(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppTheme.accentBlue.withValues(alpha: 0.1),
-                        ),
-                        child: const Icon(
-                          Icons.folder_rounded,
-                          size: 40,
-                          color: AppTheme.accentCyan,
+                      Padding(
+                        padding: const EdgeInsets.all(12.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppTheme.accentBlue.withValues(
+                                  alpha: 0.1,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.folder_rounded,
+                                size: 40,
+                                color: AppTheme.accentCyan,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              folder.name,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textPrimary,
+                              ),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${folder.summaryIds.length} items',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppTheme.textSecondary.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        folder.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textPrimary,
-                        ),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${folder.summaryIds.length} items',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: IconButton(
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: Colors.redAccent,
+                            size: 20,
+                          ),
+                          onPressed: () => _showDeleteConfirmation(folder),
                         ),
                       ),
                     ],

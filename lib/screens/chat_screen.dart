@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
+import '../models/summary_model.dart';
 import '../models/folder_model.dart';
 import '../theme.dart';
 import '../widgets/gradient_scaffold.dart';
 import 'summary_screen.dart';
 import '../services/local_storage_service.dart';
 import 'folder_detail_screen.dart';
+import '../widgets/summary_config_dialog.dart';
 
 class ChatScreen extends StatefulWidget {
   final ChatSession? chatSession;
@@ -227,46 +229,137 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _generateAndShowSummary() async {
-    // Show summary screen. If we haven't generated a summary yet, we do it now.
-    // Since we are in chat, we can ask the chat model to summarize.
+    // Show summary configuration dialog.
+    if (widget.folder == null) {
+      // Fallback for single file chat (no folder) - just do default detailed
+      // or we could show a simpler dialog?
+      // For now, let's just stick to detailed if no folder (rare in new flow).
+      // actually we can just pass initial type if we want.
+      // But the dialog requires a FolderModel.
+      // If we are in single-file mode (e.g. Quick Question), we might not have a folder.
+      // quick question doesn't have files to select anyway.
+      // If we have a file but no folder (legacy?), we can just do detailed.
+      _generateSummaryRequest(SummaryType.detailed);
+      return;
+    }
 
-    // Check if we already have a generated summary for this session?
-    // It's cleaner to re-generate or ask context.
+    final result = await showDialog(
+      context: context,
+      builder: (context) => SummaryConfigDialog(
+        folder: widget.folder!,
+        initialType: SummaryType.detailed,
+      ),
+    );
 
-    // Let's ask the chat session for a summary to keep context.
-    // Or call summarizeFile separately? calling summarizeFile is safer for "Standard" summary format.
-    // But we don't have the file bytes here readily available unless we passed them.
-    // We passed ChatSession.
+    if (result != null && result is Map) {
+      final type = result['type'] as SummaryType;
+      // final selectedFiles = result['selectedFiles'] as List<SummaryModel>;
+      // We can use selectedFiles to filter context if we want to be very specific,
+      // but the chat session already has the context of all files (or most).
+      // However, we should explicitly tell the AI to focus on these files.
+      final selectedFiles = result['selectedFiles'] as List<SummaryModel>;
 
-    // Solution: Ask ChatSession for a summary.
+      _generateSummaryRequest(type, selectedFiles: selectedFiles);
+    }
+  }
+
+  Future<void> _generateSummaryRequest(
+    SummaryType type, {
+    List<SummaryModel>? selectedFiles,
+  }) async {
     setState(() => _isTyping = true);
 
     if (widget.chatSession == null) {
       setState(() => _isTyping = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Cannot generate summary in read-only mode'),
+          SnackBar(
+            content: Text(
+              'No summary generated',
+              style: TextStyle(color: AppTheme.deepNavy),
+            ),
+            backgroundColor: AppTheme.accentCyan,
           ),
         );
       }
       return;
     }
 
+    String prompt = "";
+
+    // Add file focus if selected
+    if (selectedFiles != null && selectedFiles.isNotEmpty) {
+      final fileNames = selectedFiles.map((s) => '"${s.fileName}"').join(', ');
+      prompt += "Focusing ONLY on the following documents: $fileNames.\n\n";
+    }
+
+    switch (type) {
+      case SummaryType.short:
+        prompt += "Please provide a short and concise summary.";
+        break;
+      case SummaryType.detailed:
+        prompt += "Please provide a detailed and comprehensive summary.";
+        break;
+      case SummaryType.bulletPoints:
+        prompt += "Please summarize using bullet points.";
+        break;
+      case SummaryType.examOriented:
+        prompt +=
+            "Please provide an exam-oriented summary, focusing on key questions and concepts likely to be tested.";
+        break;
+      case SummaryType.keyConcepts:
+        prompt += "Please list and explain the key concepts and definitions.";
+        break;
+    }
+
     try {
       final response = await widget.chatSession!.sendMessage(
-        Content.text("Please provide a comprehensive summary of the document."),
+        Content.text(prompt),
       );
       if (response.text != null && mounted) {
         setState(() => _isTyping = false); // Stop typing loader
 
         // Save this summary if we have an ID
-        if (widget.summaryId != null) {
-          await _storageService.updateSummaryText(
-            widget.summaryId!,
-            response.text!,
+        // Note: This overwrites the "Main" summary for this chat (legacy).
+        // But requested feature is to save it as a NEW card in history.
+
+        final newSummaryId = DateTime.now().millisecondsSinceEpoch.toString();
+        // Create a new SummaryModel for this generation
+        String summaryLabel = "Summary (${type.name})";
+        if (selectedFiles != null && selectedFiles.isNotEmpty) {
+          summaryLabel = selectedFiles.map((f) => f.fileName).join(", ");
+        } else if (widget.folder != null) {
+          // If no specific selection (all files), use Subject Name or "All Files"
+          summaryLabel = "${widget.fileName} Summary";
+        }
+
+        final newSummary = SummaryModel(
+          id: newSummaryId,
+          fileName: summaryLabel, // Updated label
+          date: DateTime.now(),
+          summaryText: response.text!,
+          type: type,
+          // We don't necessarily need chat history for a static summary card,
+          // or we could link it to current session?
+          // Defaulting to empty history for the summary card itself.
+          chatHistory: [],
+        );
+
+        await _storageService.saveSummary(newSummary);
+
+        if (widget.folder != null) {
+          await _storageService.addSavedSummaryToFolder(
+            widget.folder!.id,
+            newSummaryId,
           );
         }
+
+        // Also update the "current" summary ID if we are in that mode?
+        // Valid question. If we just overwrite, we lose the "history" aspect.
+        // The user wants a history of cards.
+        // So we just saved it to the folder's savedSummaryIds.
+
+        // Ensure UI updates if needed (e.g. if we show a count)
 
         if (!mounted) return;
 
@@ -294,27 +387,244 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _saveChatToFolder() async {
+    final TextEditingController controller = TextEditingController();
+    final String? folderName = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.9),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: AppTheme.accentCyan.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
+        title: const Text(
+          'Save Chat to New Folder',
+          style: TextStyle(color: AppTheme.textPrimary),
+        ),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            hintText: 'Folder Name',
+            hintStyle: TextStyle(
+              color: AppTheme.textSecondary.withValues(alpha: 0.7),
+            ),
+            enabledBorder: UnderlineInputBorder(
+              borderSide: BorderSide(
+                color: AppTheme.accentCyan.withValues(alpha: 0.3),
+              ),
+            ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: AppTheme.accentCyan, width: 2),
+            ),
+          ),
+          style: const TextStyle(color: AppTheme.textPrimary),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppTheme.textSecondary.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text(
+              'Save',
+              style: TextStyle(
+                color: AppTheme.accentCyan,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (folderName == null || folderName.isEmpty) return;
+
+    setState(() => _isTyping = true);
+    try {
+      // 1. Create Folder
+      final newFolder = await _storageService.createFolder(folderName);
+
+      // 2. Prepare History
+      final historyMap = _messages.map((c) {
+        return {
+          'role': c.role,
+          'parts': c.parts
+              .whereType<TextPart>()
+              .map((p) => {'text': p.text})
+              .toList(),
+        };
+      }).toList();
+
+      // 3. Save History to Folder
+      await _storageService.updateFolderChatHistory(newFolder.id, historyMap);
+
+      if (mounted) {
+        setState(() => _isTyping = false);
+
+        // 4. Navigate to the new Folder's ChatScreen (replace current)
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ChatScreen(
+              chatSession: widget.chatSession, // Reuse session
+              fileName: newFolder.name,
+              folder: newFolder,
+              initialHistory: _messages
+                  .map(
+                    (c) => {
+                      'role': c.role,
+                      'parts': c.parts
+                          .whereType<TextPart>()
+                          .map((p) => {'text': p.text})
+                          .toList(),
+                    },
+                  )
+                  .toList(),
+            ),
+          ),
+        );
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Chat saved to "${newFolder.name}"'),
+            backgroundColor: AppTheme.accentCyan,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isTyping = false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to save chat: $e')));
+      }
+    }
+  }
+
+  Future<void> _showSavedSummaries() async {
+    if (widget.folder == null) return;
+
+    // Fetch fresh folder to get updated IDs
+    final folders = await _storageService.getFolders();
+    final freshFolder = folders.firstWhere(
+      (f) => f.id == widget.folder!.id,
+      orElse: () => widget.folder!,
+    );
+
+    final savedIds = freshFolder.savedSummaryIds ?? [];
+    if (savedIds.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('No summary generated')));
+      }
+      return;
+    }
+
+    final allSummaries = await _storageService.getSummaries();
+    final savedSummaries = allSummaries
+        .where((s) => savedIds.contains(s.id))
+        .toList();
+
+    // Sort by date desc
+    savedSummaries.sort((a, b) => b.date.compareTo(a.date));
+
+    if (!mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.deepNavy.withValues(alpha: 0.95),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Saved Summaries',
+              style: TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: ListView.builder(
+                itemCount: savedSummaries.length,
+                itemBuilder: (context, index) {
+                  final summary = savedSummaries[index];
+                  return Card(
+                    color: AppTheme.accentCyan.withValues(alpha: 0.1),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: AppTheme.accentCyan.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.description,
+                        color: AppTheme.accentCyan,
+                      ),
+                      title: Text(
+                        summary.fileName,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: Text(
+                        summary.date.toString().split('.')[0],
+                        style: TextStyle(
+                          color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                          fontSize: 12,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.pop(context); // Close sheet
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                SummaryScreen(summary: summary.summaryText),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Chat',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              widget.fileName,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppTheme.textPrimary.withValues(alpha: 0.7),
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+        title: Text(
+          widget.fileName,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
+        centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
@@ -325,10 +635,25 @@ class _ChatScreenState extends State<ChatScreen> {
           if (widget.summaryId != null || widget.folder != null)
             IconButton(
               icon: const Icon(
+                Icons.history_edu, // History icon
+                color: AppTheme.accentCyan,
+              ),
+              tooltip: 'Saved Summaries',
+              onPressed: () => _showSavedSummaries(),
+            ),
+          if (widget.folder == null)
+            IconButton(
+              icon: const Icon(Icons.save_outlined, color: AppTheme.accentCyan),
+              tooltip: 'Save Chat to Folder',
+              onPressed: () => _saveChatToFolder(),
+            )
+          else
+            IconButton(
+              icon: const Icon(
                 Icons.summarize_outlined,
                 color: AppTheme.accentCyan,
               ),
-              tooltip: 'View Summary',
+              tooltip: 'Configure Summary',
               onPressed: () => _generateAndShowSummary(),
             ),
           if (widget.folder != null)

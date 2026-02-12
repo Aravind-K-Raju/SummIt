@@ -82,6 +82,35 @@ class LocalStorageService {
     await prefs.setStringList(_foldersKey, updatedFolderList);
   }
 
+  Future<void> addSavedSummaryToFolder(
+    String folderId,
+    String summaryId,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final List<String> folderJsonList = prefs.getStringList(_foldersKey) ?? [];
+
+    // Find and update folder
+    final updatedFolderList = folderJsonList.map((folderStr) {
+      final folder = FolderModel.fromJson(jsonDecode(folderStr));
+      if (folder.id == folderId) {
+        final updatedSavedIds = List<String>.from(folder.savedSummaryIds ?? [])
+          ..add(summaryId);
+        final updatedFolder = FolderModel(
+          id: folder.id,
+          name: folder.name,
+          dateCreated: folder.dateCreated,
+          summaryIds: folder.summaryIds,
+          chatHistory: folder.chatHistory,
+          savedSummaryIds: updatedSavedIds,
+        );
+        return jsonEncode(updatedFolder.toJson());
+      }
+      return folderStr;
+    }).toList();
+
+    await prefs.setStringList(_foldersKey, updatedFolderList);
+  }
+
   Future<void> updateChatHistory(
     String summaryId,
     List<Map<String, dynamic>> history,
@@ -134,5 +163,43 @@ class LocalStorageService {
     }).toList();
 
     await prefs.setStringList(_foldersKey, updatedFolders);
+  }
+
+  Future<void> deleteFolderAndContents(String folderId) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // 1. Get the folder to find its summaries
+    final List<String> folders = prefs.getStringList(_foldersKey) ?? [];
+    FolderModel? targetFolder;
+    try {
+      final folderJson = folders.firstWhere(
+        (f) => FolderModel.fromJson(jsonDecode(f)).id == folderId,
+      );
+      targetFolder = FolderModel.fromJson(jsonDecode(folderJson));
+    } catch (_) {
+      // Folder not found
+      return;
+    }
+
+    if (true) {
+      // 2. Delete all associated summaries
+      final allSummaryIds = [
+        ...targetFolder.summaryIds,
+        ...?targetFolder.savedSummaryIds,
+      ];
+
+      final List<String> summaries = prefs.getStringList(_summariesKey) ?? [];
+      summaries.removeWhere((s) {
+        final summary = SummaryModel.fromJson(s);
+        return allSummaryIds.contains(summary.id);
+      });
+      await prefs.setStringList(_summariesKey, summaries);
+    }
+
+    // 3. Delete the folder itself
+    folders.removeWhere(
+      (f) => FolderModel.fromJson(jsonDecode(f)).id == folderId,
+    );
+    await prefs.setStringList(_foldersKey, folders);
   }
 }
