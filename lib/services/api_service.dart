@@ -92,6 +92,25 @@ class ApiService {
     );
   }
 
+  Future<ChatSession> resumeChatSession(List<Content> history) async {
+    final apiKey = dotenv.env['GEMINI_API_KEY'];
+    if (apiKey == null || apiKey.isEmpty) {
+      throw Exception('GEMINI_API_KEY is not set in .env file');
+    }
+
+    final model = GenerativeModel(model: _modelName, apiKey: apiKey);
+
+    return model.startChat(
+      history: history,
+      safetySettings: [
+        SafetySetting(HarmCategory.harassment, HarmBlockThreshold.none),
+        SafetySetting(HarmCategory.hateSpeech, HarmBlockThreshold.none),
+        SafetySetting(HarmCategory.sexuallyExplicit, HarmBlockThreshold.none),
+        SafetySetting(HarmCategory.dangerousContent, HarmBlockThreshold.none),
+      ],
+    );
+  }
+
   Future<String> summarizeFile(
     PlatformFile file, {
     void Function(int bytes, int totalBytes)? onProgress,

@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import '../models/folder_model.dart';
 import '../models/summary_model.dart';
 import '../services/local_storage_service.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
 import '../services/api_service.dart';
 import '../theme.dart';
 import '../widgets/loading_overlay.dart';
@@ -13,8 +14,13 @@ import 'chat_screen.dart';
 
 class FolderDetailScreen extends StatefulWidget {
   final FolderModel folder;
+  final String? autoOpenSummaryId;
 
-  const FolderDetailScreen({super.key, required this.folder});
+  const FolderDetailScreen({
+    super.key,
+    required this.folder,
+    this.autoOpenSummaryId,
+  });
 
   @override
   State<FolderDetailScreen> createState() => _FolderDetailScreenState();
@@ -36,6 +42,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
   Future<void> _loadSummaries() async {
     setState(() => _isLoading = true);
     final allSummaries = await _storageService.getSummaries();
+    if (!mounted) return;
     // Filter by IDs in the folder
     final folderSummaries = allSummaries
         .where((s) => widget.folder.summaryIds.contains(s.id))
@@ -45,6 +52,121 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
       _summaries = folderSummaries;
       _isLoading = false;
     });
+
+    if (widget.autoOpenSummaryId != null) {
+      final summaryToOpen = _summaries.firstWhere(
+        (s) => s.id == widget.autoOpenSummaryId,
+        orElse: () => SummaryModel(
+          id: '',
+          fileName: '',
+          date: DateTime.now(),
+          summaryText: '',
+          type: SummaryType.short,
+        ),
+      );
+
+      if (summaryToOpen.id.isNotEmpty && mounted) {
+        // Trigger open logic
+        // We need to wait a frame or call it directly.
+        // Since we are in data loading, better to do it carefully.
+        // Use a post-frame callback or just call a method.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _openSummaryChat(summaryToOpen);
+        });
+      }
+    }
+  }
+
+  Future<void> _openSummaryChat(SummaryModel summary) async {
+    if (summary.chatHistory != null && summary.chatHistory!.isNotEmpty) {
+      try {
+        setState(() => _isLoading = true);
+        // Reconstruct history
+        final history = summary.chatHistory!.map((msgMap) {
+          final role = msgMap['role'];
+          final parts = (msgMap['parts'] as List)
+              .map((p) => TextPart(p['text']))
+              .toList();
+          return role == 'user' ? Content.multi(parts) : Content.model(parts);
+        }).toList();
+
+        final apiService = ApiService();
+        final chatSession = await apiService.resumeChatSession(history);
+
+        if (mounted) {
+          setState(() => _isLoading = false);
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ChatScreen(
+                chatSession: chatSession,
+                fileName: summary.fileName,
+                folder: widget.folder,
+                summaryId: summary.id,
+                initialHistory: summary.chatHistory,
+              ),
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isLoading = false);
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Failed to resume chat: $e')));
+        }
+      }
+    } else if (summary.filePath != null && summary.filePath!.isNotEmpty) {
+      // History missing but file path exists -> Start new session
+      setState(() => _isLoading = true);
+      try {
+        final apiService = ApiService();
+        // Create PlatformFile from path
+        final platformFile = PlatformFile(
+          name: summary.fileName,
+          size: 0,
+          path: summary.filePath,
+        );
+
+        final chatSession = await apiService.startChatSession(
+          platformFile,
+          summaryType: summary.type,
+        );
+
+        if (mounted) {
+          setState(() => _isLoading = false);
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ChatScreen(
+                chatSession: chatSession,
+                fileName: summary.fileName,
+                folder: widget.folder,
+                summaryId: summary.id,
+              ),
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isLoading = false);
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Failed to restart chat: $e')));
+        }
+      }
+    } else {
+      // Fallback
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SummaryScreen(
+            summary: summary.summaryText,
+            initialSummary: summary,
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _addNote() async {
@@ -83,6 +205,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
           summaryText: 'Chat started...',
           type: SummaryType.detailed,
           chatHistory: [],
+          filePath: file.path,
         );
 
         await _storageService.saveSummary(newSummary);
@@ -226,58 +349,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen> {
                             ),
                           ),
                         ),
-                        onTap: () {
-                          if (summary.chatHistory != null &&
-                              summary.chatHistory!.isNotEmpty) {
-                            // Restore Chat Session?
-                            // We can't fully restore a live Gemini ChatSession object easily without re-initializing context.
-                            // However, we can open ChatScreen in 'read-only' mode or better:
-                            // Re-initialize logic needed?
-                            // The ChatScreen takes a `ChatSession`.
-                            // If we want to continue chatting, we need to restart the session with context.
-                            // But we don't have the File bytes anymore! (Only file path *if* it persists, but mostly we just have text).
-                            // If we just want to VIEW history, we don't need a session.
-                            // BUT ChatScreen requires `ChatSession`.
-                            // Refactor ChatScreen to make ChatSession nullable?
-                            // Or just show SummaryScreen if we can't chat?
-                            // User wants "open past folders showed no content".
-
-                            // CRITICAL: We need the original file content to resume chat.
-                            // LocalStorage doesn't save the PDF bytes.
-                            // We only saved 'summaryText' (which is just a placeholder "Chat started...").
-                            // Implication: We might need to save extracted Text content in SummaryModel if we want to resume?
-                            // Or just accept that old chats are view-only?
-
-                            // Let's assume for now we modify ChatScreen to support 'view-only' or 'resume-from-text' if we save text.
-                            // But wait, `startChatSession` in `ApiService` takes a `PlatformFile` or path.
-                            // If we don't have the file, we can't easily resume *context-aware* chat.
-
-                            // Workaround: Modify ChatScreen to handle null session?
-                            // Or better: Show SummaryScreen but with a "Show Chat History" option?
-                            // The Plan said "Navigate to ChatScreen with loaded history/context".
-
-                            // Let's make ChatScreen accept nullable ChatSession.
-                            // If session is null, disable text input?
-                            // Or try to reconstruct session from saved text? (We didn't save full text).
-
-                            // For now, let's just open SummaryScreen as before since that's safe,
-                            // BUT `SummaryScreen` is not `ChatScreen`.
-                            // User wants to see "Chat History".
-
-                            // I will modify ChatScreen to be nullable session.
-                          }
-
-                          // Default behavior (keep existing for now to avoid breaking build, need to fix ChatScreen first)
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => SummaryScreen(
-                                summary: summary.summaryText,
-                                initialSummary: summary,
-                              ),
-                            ),
-                          );
-                        },
+                        onTap: () => _openSummaryChat(summary),
                       ),
                     ),
                   );

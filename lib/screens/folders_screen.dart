@@ -178,7 +178,46 @@ class _FoldersScreenState extends State<FoldersScreen> {
                 return GlassContainer(
                   radius: 24,
                   opacity: 0.05,
-                  onTap: () {
+                  onTap: () async {
+                    if (folder.summaryIds.length == 1) {
+                      // Auto-open the single file's chat
+                      // We need to fetch the summary details first to know file path/history
+                      // This might require a small refactor or we can quick-fetch.
+                      // Since we don't have the summary object here, we have to load it.
+                      // Loading all summaries might be heavy?
+                      // Let's just go to FolderDetail for now as "Auto-open" might be confusing navigation-wise
+                      // if user wants to delete the file or see details.
+                      // BUT request was "folder card... should directly load the previous chat".
+                      // So we MUST implement it.
+
+                      // Fetch summaries to find the one.
+                      final allSummaries = await _storageService.getSummaries();
+                      if (!context.mounted) return;
+                      try {
+                        final summary = allSummaries.firstWhere(
+                          (s) => s.id == folder.summaryIds.first,
+                        );
+
+                        // Trigger "Open Chat" logic (duplicated from FolderDetailScreen, ideally refactor to helper)
+                        // For simplicity/robustness, let's navigate to FolderDetailScreen and then
+                        // maybe auto-trigger? OR just duplicate logic.
+                        // Duplicating logic here requires Context and State management for loading.
+                        // Better approach: Pass a flag to FolderDetailScreen to auto-open?
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => FolderDetailScreen(
+                              folder: folder,
+                              autoOpenSummaryId: summary.id,
+                            ),
+                          ),
+                        ).then((_) => _loadFolders());
+                        return;
+                      } catch (e) {
+                        // Summary not found, fall through to normal open
+                      }
+                    }
+
                     Navigator.push(
                       context,
                       MaterialPageRoute(

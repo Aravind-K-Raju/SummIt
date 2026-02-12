@@ -96,6 +96,8 @@ class _ChatScreenState extends State<ChatScreen> {
         Content.text(userMessage),
       );
 
+      if (!mounted) return;
+
       setState(() {
         if (response.text != null) {
           _messages.add(
@@ -127,8 +129,8 @@ class _ChatScreenState extends State<ChatScreen> {
             behavior: SnackBarBehavior.floating,
           ),
         );
+        setState(() => _isTyping = false);
       }
-      setState(() => _isTyping = false);
     }
   }
 

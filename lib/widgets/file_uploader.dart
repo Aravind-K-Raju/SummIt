@@ -96,6 +96,7 @@ class _FileUploaderState extends State<FileUploader> {
           type: _selectedType,
           chatHistory:
               [], // Initial history is empty list, ApiService handles system prompt
+          filePath: _selectedFile!.path,
         );
 
         final storage = LocalStorageService();

@@ -9,6 +9,7 @@ class SummaryModel {
   final String summaryText;
   final SummaryType type;
   final List<Map<String, dynamic>>? chatHistory;
+  final String? filePath;
 
   SummaryModel({
     required this.id,
@@ -17,6 +18,7 @@ class SummaryModel {
     required this.summaryText,
     required this.type,
     this.chatHistory,
+    this.filePath,
   });
 
   Map<String, dynamic> toMap() {
@@ -27,6 +29,7 @@ class SummaryModel {
       'summaryText': summaryText,
       'type': type.index,
       'chatHistory': chatHistory,
+      'filePath': filePath,
     };
   }
 
@@ -40,6 +43,7 @@ class SummaryModel {
       chatHistory: map['chatHistory'] != null
           ? List<Map<String, dynamic>>.from(map['chatHistory'])
           : null,
+      filePath: map['filePath'],
     );
   }
 
